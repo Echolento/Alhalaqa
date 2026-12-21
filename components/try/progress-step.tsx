@@ -1,6 +1,5 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Progress screen: real billingState numbers for the demo students, with
 // mark-paid/undo so the state machine can be exercised on monthly defaults.
 
@@ -21,7 +20,7 @@ import { formatDueDateAr } from '@/lib/billing-next'
 import { CURRENCY_SYMBOL } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 import { ClaimBanner } from './claim-banner'
-import { computeRoster, type DemoState, type DemoStudent } from './demo-state'
+import { computeRoster, type DemoState, type DemoStudent } from '@/lib/try/demo-state'
 
 export function ProgressStep(props: {
   state: DemoState

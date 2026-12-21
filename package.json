@@ -7,7 +7,6 @@
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
-    "prototype:try": "next dev --webpack",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

@@ -1,6 +1,5 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Students fallback entry forms: single add + paste-a-list.
 
 import { useMemo, useState } from 'react'
@@ -11,8 +10,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import type { DemoStudent } from './demo-state'
-import { parsePaste, type ParsedRow } from './importing'
+import type { DemoStudent } from '@/lib/try/demo-state'
+import { parsePaste, type ParsedRow } from '@/lib/try/importing'
 
 export function SingleAddCard(props: {
   onAdd: (name: string, phone: string) => { error?: string }

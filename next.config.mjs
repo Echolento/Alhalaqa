@@ -20,6 +20,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [{ source: '/prototype/try', destination: '/try', permanent: false }]
+  },
 }
 
 export default withSentryConfig(nextConfig, {

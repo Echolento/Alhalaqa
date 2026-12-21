@@ -1,4 +1,3 @@
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Pure import/review logic for the students step: contact → review rows,
 // inline renaming, paste parsing, and single-student validation.
 

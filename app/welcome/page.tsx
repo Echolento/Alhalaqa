@@ -4,6 +4,7 @@ import { WelcomeForm } from '@/components/welcome/welcome-form'
 import { OnboardingSteps } from '@/components/onboarding/onboarding-steps'
 import { ONBOARDING_COPY } from '@/lib/onboarding-copy'
 import Image from 'next/image'
+import { TryClaimBridge } from '@/components/try/claim-bridge'
 
 export default async function WelcomePage() {
   const supabase = await createClient()
@@ -54,6 +55,7 @@ export default async function WelcomePage() {
         </div>
         <WelcomeForm />
       </div>
+      <TryClaimBridge />
     </div>
   )
 }

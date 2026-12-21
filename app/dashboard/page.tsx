@@ -18,14 +18,14 @@ import { SHARE_ENTRY_SEEN_COOKIE } from '@/lib/share-entry-cookie'
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; overdue?: string }>
+  searchParams: Promise<{ month?: string; overdue?: string; claimed?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
 
-  const { month, overdue } = await searchParams
+  const { month, overdue, claimed } = await searchParams
   const currentMonth = month || getCurrentMonthKey()
   const { students, payments, overdueIds: overdueStudentIds } = await getTeacherPayments(currentMonth)
   // The entry card is full the first time it renders, then collapsed forever.
@@ -81,6 +81,12 @@ export default async function DashboardPage({
           </Link>
         </div>
       </div>
+
+      {claimed === '1' ? (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">
+          تم نقل حلقتك التجريبية — طلابك وإعداداتك بقوا هنا في حسابك.
+        </div>
+      ) : null}
 
       <TeacherNotifyPrompt />
 

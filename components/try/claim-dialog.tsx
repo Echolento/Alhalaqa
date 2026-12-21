@@ -1,8 +1,8 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
-// Claim dialog stub: single Continue-with-Google action + small email link.
-// Nothing is created; clicking Google shows what would happen.
+// Claim dialog: single Continue-with-Google action + small email link.
+// Both mark the pending claim intent, then hand off to the existing auth pages;
+// the claim bridge on /welcome or /dashboard imports the demo data on return.
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -16,10 +16,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { signInWithGoogle } from '@/lib/auth-actions'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
 import { FREQUENCY_OPTIONS, FREQUENCY_PRICE_WORD } from '@/lib/onboarding-copy'
 import { CURRENCY_SYMBOL } from '@/lib/currency'
-import { EXPIRY_DAYS, type DemoState } from './demo-state'
+import {
+  EXPIRY_DAYS,
+  markClaimPending,
+  type DemoState,
+} from '@/lib/try/demo-state'
 
 function freqLabel(freq: BillingFrequency): string {
   return FREQUENCY_OPTIONS.find((o) => o.value === freq)?.label ?? freq
@@ -32,15 +37,30 @@ export function ClaimDialog(props: {
   price: number
 }) {
   const { state, price } = props
-  const [stubClicked, setStubClicked] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!props.open) setStubClicked(false)
+    if (!props.open) {
+      setLoading(false)
+      setError(null)
+    }
   }, [props.open])
 
   const freq = normalizeFrequency(state.frequency)
   const priceWord = FREQUENCY_PRICE_WORD[freq] ?? FREQUENCY_PRICE_WORD.monthly
   const rateText = `${price} ${CURRENCY_SYMBOL} ${priceWord}`
+
+  async function handleGoogle() {
+    setError(null)
+    setLoading(true)
+    markClaimPending()
+    const result = await signInWithGoogle()
+    if (result?.error) {
+      setError(result.error)
+      setLoading(false)
+    }
+  }
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -88,33 +108,29 @@ export function ClaimDialog(props: {
             التجربة دي بتفضل على الجهاز ده لمدة {EXPIRY_DAYS} يوم. من غير حساب مش هتكون متاحة
             من جهاز تاني.
           </p>
-
-          {stubClicked ? (
-            <div className="rounded-lg bg-muted/40 p-3 text-sm leading-6">
-              <p className="font-bold">هنا في النسخة الحقيقية يفتح تسجيل الدخول بحساب Google.</p>
-              <p className="text-muted-foreground mt-1">
-                {state.students.length} طالب و{rateText} ينتقلوا معاك زي ما هم — مفيش إعادة كتابة.
-              </p>
-            </div>
-          ) : null}
         </div>
 
         <div className="space-y-3">
+          {error ? (
+            <p className="text-sm text-destructive text-center">{error}</p>
+          ) : null}
           <Button
             type="button"
             data-testid="claim-google"
-            onClick={() => setStubClicked(true)}
+            onClick={handleGoogle}
+            disabled={loading}
             className="w-full min-h-[52px] text-base font-extrabold gap-3"
           >
             <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center shrink-0">
               <GoogleIcon />
             </span>
-            المتابعة باستخدام Google
+            {loading ? 'جاري التحويل…' : 'المتابعة باستخدام Google'}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
             أو{' '}
             <Link
               href="/auth/signup"
+              onClick={() => markClaimPending()}
               className="font-bold text-primary underline-offset-2 hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               أكمل بالبريد وكلمة السر

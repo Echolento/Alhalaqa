@@ -1,48 +1,45 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
-// Try-before-signup flow orchestrator.
-// - Entry point is the app's real homepage (/): its "جرّب بحلقتي" CTA opens
-//   this route, which starts at the mini setup step.
-// - State: sessionStorage only, no Supabase, no auth, no server actions.
-// - Billing: imports the real lib/billing-state.ts (parity by construction).
-// Deliberate prototype shortcuts:
+// Try-before-signup flow.
+// - Entry point is the homepage (/) "جرّب بحلقتي" CTA → /try (mini setup).
+// - Demo state lives in localStorage until claimed; claiming hands off to the
+//   existing auth pages and the claim bridge imports everything on return.
+// - Billing uses the real lib/billing-state.ts (parity by construction).
+// Deliberate shortcuts:
 //   - No proof/pending state (only paid / unpaid / awaiting_start).
 //   - "تحديد كمدفوع" is allowed on awaiting_start rows so the state machine can
 //     be exercised on monthly defaults (real dashboard hides that button there).
-//   - Claim flow is a stub; nothing is created.
 
 import { useEffect, useMemo, useState } from 'react'
 import { billingState } from '@/lib/billing-state'
-import { detectDeviceEnv, type DeviceEnv } from '@/lib/prototype/device'
+import { detectDeviceEnv, type DeviceEnv } from '@/lib/try/device'
 import {
-  clearDemoState,
-  computeRoster,
+  clearTryStorage,
   initialDemoState,
-  loadDemoState,
-  saveDemoState,
+  loadTryState,
+  saveTryState,
   type DemoState,
-} from './demo-state'
-import { prepareSingleStudent } from './importing'
+} from '@/lib/try/demo-state'
+import { prepareSingleStudent } from '@/lib/try/importing'
 import { ClaimDialog } from './claim-dialog'
 import { ProgressStep } from './progress-step'
 import { SetupStep } from './setup-step'
 import { StudentsStep } from './students-step'
 import { TryHeader } from './try-header'
 
-export function TryPrototype() {
+export function TryFlow() {
   const [state, setState] = useState<DemoState | null>(null)
   const [claimOpen, setClaimOpen] = useState(false)
   const [env, setEnv] = useState<DeviceEnv | null>(null)
 
   useEffect(() => {
     setEnv(detectDeviceEnv())
-    setState(loadDemoState())
+    setState(loadTryState())
   }, [])
 
-  // Persist on every change (the "survives reload" stand-in).
+  // Persist on every change (survives reloads, expires after 14 days).
   useEffect(() => {
-    if (state) saveDemoState(state)
+    if (state) saveTryState(state)
   }, [state])
 
   const patch = (p: Partial<DemoState>) => {
@@ -50,7 +47,7 @@ export function TryPrototype() {
   }
 
   const restart = () => {
-    clearDemoState()
+    clearTryStorage()
     setState(initialDemoState())
     setClaimOpen(false)
   }
@@ -123,11 +120,6 @@ export function TryPrototype() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Prototype ribbon */}
-      <div className="bg-amber-100 text-amber-900 text-xs font-bold text-center py-1.5 px-3 border-b border-amber-200">
-        نسخة تجريبية — البيانات محفوظة على الجهاز ده بس · مش جزء من التطبيق
-      </div>
-
       <TryHeader
         step={state.step}
         setupValid={setupValid}
@@ -173,38 +165,6 @@ export function TryPrototype() {
       </main>
 
       <ClaimDialog open={claimOpen} onOpenChange={setClaimOpen} state={state} price={price} />
-
-      {/* Surface state (prototype rule: show what changed) */}
-      <details className="container mx-auto px-4 md:px-6 pb-6 text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none py-2">
-          حالة النموذج (JSON) — للمراجعة بس
-        </summary>
-        <pre
-          dir="ltr"
-          className="mt-2 max-h-72 overflow-auto rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed"
-        >
-          {JSON.stringify(
-            {
-              step: state.step,
-              frequency: state.frequency,
-              weekday: state.weekday,
-              price,
-              students: state.students,
-              payments: state.payments,
-              computed: computeRoster(state, today).map(({ student: s, st }) => ({
-                name: s.name,
-                paymentState: st.paymentState,
-                cycleKey: st.cycleKey,
-                dueISO: st.dueISO,
-                isPaidForPeriod: st.isPaidForPeriod,
-                daysOverdue: st.daysOverdue,
-              })),
-            },
-            null,
-            2,
-          )}
-        </pre>
-      </details>
     </div>
   )
 }

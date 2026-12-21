@@ -1,6 +1,5 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Dominant persistent claim CTA shown on the students and progress steps.
 // The colorful teal banner is a deliberate, pinned choice from feedback.
 

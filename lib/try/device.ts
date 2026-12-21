@@ -1,15 +1,16 @@
-// Prototype-only helper (branch: prototype/try-flow, issue #40).
 // Client-side arrival-context detection for the contacts import path.
 // The Contact Picker is a Chrome-Android UI: in-app WebViews (WhatsApp,
 // Instagram, Facebook) expose the API and then refuse to open it, and iOS
-// never has it. The first tap on a shared link is almost always in WhatsApp,
-// so the entry has to route Android users to Chrome BEFORE they type anything.
+// never has it. A shared link is almost always opened in WhatsApp first, so
+// the Try CTA routes Android users to Chrome before they type anything.
 
 export type DeviceEnv = {
   /** WhatsApp / Instagram / Facebook / generic Android WebView in-app browser */
   inApp: boolean
   isAndroid: boolean
   isIOS: boolean
+  /** Native Contact Picker API present (Chrome Android). */
+  canPickContacts: boolean
 }
 
 export function detectDeviceEnv(): DeviceEnv {
@@ -21,7 +22,11 @@ export function detectDeviceEnv(): DeviceEnv {
   const isIOS =
     /iPhone|iPad|iPod/i.test(ua) ||
     (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1)
-  return { inApp, isAndroid, isIOS }
+  const canPickContacts =
+    typeof navigator !== 'undefined' &&
+    'contacts' in navigator &&
+    typeof (navigator as { contacts?: { select?: unknown } }).contacts?.select === 'function'
+  return { inApp, isAndroid, isIOS, canPickContacts }
 }
 
 /**

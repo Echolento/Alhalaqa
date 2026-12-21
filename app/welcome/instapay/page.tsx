@@ -4,6 +4,7 @@ import { InstapayForm } from '@/components/welcome/instapay-form'
 import { OnboardingSteps } from '@/components/onboarding/onboarding-steps'
 import { ONBOARDING_COPY } from '@/lib/onboarding-copy'
 import Image from 'next/image'
+import { TryClaimBridge } from '@/components/try/claim-bridge'
 
 // Onboarding STEP 2: InstaPay contract (optional). Basics-first: teachers
 // without a teacher row land back on /welcome; a teacher who already published
@@ -55,6 +56,7 @@ export default async function InstapayOnboardingPage() {
         </div>
         <InstapayForm />
       </div>
+      <TryClaimBridge />
     </div>
   )
 }

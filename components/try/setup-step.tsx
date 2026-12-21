@@ -1,6 +1,5 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Mini setup: only what is needed to compute a due (frequency, weekday, price).
 
 import Link from 'next/link'
@@ -18,7 +17,7 @@ import {
   frequencyOptionLabel,
 } from '@/lib/onboarding-copy'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
-import type { DemoState } from './demo-state'
+import type { DemoState } from '@/lib/try/demo-state'
 
 export function SetupStep(props: {
   state: DemoState

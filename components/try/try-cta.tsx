@@ -1,6 +1,5 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Landing-page "جرّب بحلقتي" link. On Android in-app browsers (WhatsApp,
 // Instagram, Facebook) the Contact Picker cannot open, so the href is swapped
 // to a Chrome intent URL that sends the teacher straight to Chrome. Everywhere
@@ -9,9 +8,9 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { chromeIntentUrl, detectDeviceEnv } from '@/lib/prototype/device'
+import { chromeIntentUrl, detectDeviceEnv } from '@/lib/try/device'
 
-const TRY_PATH = '/prototype/try'
+const TRY_PATH = '/try'
 
 export function TryCtaLink(props: { className?: string; children: ReactNode }) {
   const [href, setHref] = useState(TRY_PATH)

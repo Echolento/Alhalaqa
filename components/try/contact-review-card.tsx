@@ -1,6 +1,5 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Review-before-saving card: issues sit at the top, save action stays above the
 // names, and unnamed contacts can be named inline.
 
@@ -10,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { reviewSummary, type ReviewItem } from './importing'
+import { reviewSummary, type ReviewItem } from '@/lib/try/importing'
 
 export function ContactReviewCard(props: {
   review: ReviewItem[]

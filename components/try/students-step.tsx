@@ -1,9 +1,8 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
-// Step 3 orchestrator: contacts import is the primary path; paste-list and
-// single add stay available. Review sits first once a batch is picked, with
-// the import card moving under it.
+// Step 3 orchestrator: contacts import is the primary path on Android Chrome;
+// paste-list and single add stay available. Review sits first once a batch is
+// picked, with the import card moving under it.
 
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Trash2 } from 'lucide-react'
@@ -15,13 +14,8 @@ import {
   pickContacts,
   type PickedContact,
 } from '@/lib/contacts'
-import { chromeIntentUrl, type DeviceEnv } from '@/lib/prototype/device'
-import { ClaimBanner } from './claim-banner'
-import { BLOCKED_COPY, ContactsImportCard } from './contact-import-card'
-import { ContactReviewCard } from './contact-review-card'
-import { ContactsSimulationSheet } from './contact-simulation-sheet'
-import { PasteFallbackCard, SingleAddCard } from './students-add-forms'
-import type { DemoState } from './demo-state'
+import { chromeIntentUrl, type DeviceEnv } from '@/lib/try/device'
+import type { DemoState } from '@/lib/try/demo-state'
 import {
   buildContactReview,
   renameReviewItem,
@@ -30,7 +24,11 @@ import {
   toggleReviewItem,
   type ParsedRow,
   type ReviewItem,
-} from './importing'
+} from '@/lib/try/importing'
+import { ClaimBanner } from './claim-banner'
+import { BLOCKED_COPY, ContactsImportCard } from './contact-import-card'
+import { ContactReviewCard } from './contact-review-card'
+import { PasteFallbackCard, SingleAddCard } from './students-add-forms'
 
 export function StudentsStep(props: {
   env: DeviceEnv | null
@@ -47,7 +45,6 @@ export function StudentsStep(props: {
   const inAppAndroid = !!(env?.inApp && env.isAndroid)
   const isIOS = !!env?.isIOS
 
-  const [sheetOpen, setSheetOpen] = useState(false)
   const [review, setReview] = useState<ReviewItem[] | null>(null)
   const [pickerError, setPickerError] = useState<string | null>(null)
   const [chromeUrl, setChromeUrl] = useState<string | null>(null)
@@ -56,7 +53,7 @@ export function StudentsStep(props: {
   useEffect(() => {
     if (env?.isAndroid) setChromeUrl(chromeIntentUrl(window.location.href))
     // Manual entry / paste is the primary path where contacts cannot work.
-    if (env && (env.isIOS || (env.inApp && env.isAndroid))) setPasteOpen(true)
+    if (env && (env.isIOS || !env.canPickContacts)) setPasteOpen(true)
   }, [env])
 
   const applyPicked = (picked: PickedContact[]) => {
@@ -67,14 +64,11 @@ export function StudentsStep(props: {
 
   async function handlePickContacts() {
     if (!isContactPickerAvailable()) {
-      if (env?.isAndroid) {
-        // Real Android browser without the API (Samsung Internet etc.): only
-        // Chrome can open the native picker — no simulation on a device.
-        setPickerError('استيراد جهات الاتصال بيشتغل في Chrome على الأندرويد.')
-        return
-      }
-      // Desktop / headless: run the prototype simulation so the flow is testable.
-      setSheetOpen(true)
+      setPickerError(
+        env?.isAndroid
+          ? 'استيراد جهات الاتصال بيشتغل في Chrome على الأندرويد.'
+          : 'استيراد جهات الاتصال متاح من Chrome على الأندرويد.',
+      )
       return
     }
     setPickerError(null)
@@ -93,25 +87,19 @@ export function StudentsStep(props: {
     props.patch({ students: [...state.students, ...added], step: 'progress' })
   }
 
+  const saveDefaults = {
+    price: props.price,
+    frequency: state.frequency,
+    weekday: state.weekday,
+  }
+
   const handleSaveContacts = () => {
     if (!review) return
-    saveStudents(
-      studentsFromReview(review, {
-        price: props.price,
-        frequency: state.frequency,
-        weekday: state.weekday,
-      }),
-    )
+    saveStudents(studentsFromReview(review, saveDefaults))
   }
 
   const handleSavePaste = (validRows: ParsedRow[]) => {
-    saveStudents(
-      studentsFromPaste(validRows, {
-        price: props.price,
-        frequency: state.frequency,
-        weekday: state.weekday,
-      }),
-    )
+    saveStudents(studentsFromPaste(validRows, saveDefaults))
   }
 
   const contactsImportCard = (
@@ -120,7 +108,6 @@ export function StudentsStep(props: {
       chromeUrl={chromeUrl}
       pickerError={pickerError}
       onPick={handlePickContacts}
-      onSimulate={() => setSheetOpen(true)}
     />
   )
 
@@ -129,7 +116,7 @@ export function StudentsStep(props: {
       <div className="max-w-2xl mx-auto space-y-5">
         <ClaimBanner
           onOpenClaim={props.onOpenClaim}
-          text="الطلاب اللي ضفتهم هيتنقلوا زي ما هم — التجربة دلوقتي على الجهاز ده بس."
+          text="الطلاب اللي ضفتهم هيتنقلوا زي ما هم لما تنشئ حساب."
         />
 
         <div className="space-y-1">
@@ -174,7 +161,7 @@ export function StudentsStep(props: {
           onSave={handleSavePaste}
         />
 
-        {/* Already added in this demo session */}
+        {/* Already added in this session */}
         {state.students.length > 0 ? (
           <Card>
             <CardContent className="p-5 space-y-3">
@@ -226,12 +213,6 @@ export function StudentsStep(props: {
           رجوع للإعداد
         </button>
       </div>
-
-      <ContactsSimulationSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        onConfirm={applyPicked}
-      />
     </section>
   )
 }

@@ -9,8 +9,7 @@ import {
   Link2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { TryCtaLink } from '@/components/prototype/try-cta'
-import { isTryPrototypeEnabled } from '@/lib/prototype/enabled'
+import { TryCtaLink } from '@/components/try/try-cta'
 import styles from './page.module.css'
 
 const HIGHLIGHTS = [
@@ -39,8 +38,6 @@ const PREVIEW_ROWS = [
 ] as const
 
 export default function HomePage() {
-  const showTry = isTryPrototypeEnabled()
-
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
@@ -63,15 +60,9 @@ export default function HomePage() {
             <Button asChild variant="ghost" className={styles.press}>
               <Link href="/auth/login">تسجيل الدخول</Link>
             </Button>
-            {showTry ? (
-              <Button asChild className={`font-bold ${styles.press}`}>
-                <TryCtaLink>جرّب بحلقتي</TryCtaLink>
-              </Button>
-            ) : (
-              <Button asChild className={`font-bold ${styles.press}`}>
-                <Link href="/auth/signup">إنشاء حساب</Link>
-              </Button>
-            )}
+            <Button asChild className={`font-bold ${styles.press}`}>
+              <TryCtaLink>جرّب بحلقتي</TryCtaLink>
+            </Button>
           </div>
         </div>
       </header>
@@ -91,46 +82,24 @@ export default function HomePage() {
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center min-[880px]:justify-start gap-3 pt-1">
-                {showTry ? (
-                  <>
-                    <Button
-                      asChild
-                      size="lg"
-                      className={`min-h-[48px] text-base font-bold px-7 ${styles.press}`}
-                    >
-                      <TryCtaLink>
-                        جرّب بحلقتي
-                        <ArrowLeft className="w-4 h-4" />
-                      </TryCtaLink>
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="lg"
-                      className={`min-h-[48px] text-base px-6 bg-transparent ${styles.press}`}
-                    >
-                      <Link href="/auth/signup">إنشاء حساب جديد</Link>
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      asChild
-                      size="lg"
-                      className={`min-h-[48px] text-base font-bold px-7 ${styles.press}`}
-                    >
-                      <Link href="/auth/signup">إنشاء حساب جديد</Link>
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="lg"
-                      className={`min-h-[48px] text-base px-6 bg-transparent ${styles.press}`}
-                    >
-                      <Link href="/auth/login">تسجيل الدخول</Link>
-                    </Button>
-                  </>
-                )}
+                <Button
+                  asChild
+                  size="lg"
+                  className={`min-h-[48px] text-base font-bold px-7 ${styles.press}`}
+                >
+                  <TryCtaLink>
+                    جرّب بحلقتي
+                    <ArrowLeft className="w-4 h-4" />
+                  </TryCtaLink>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="lg"
+                  className={`min-h-[48px] text-base px-6 bg-transparent ${styles.press}`}
+                >
+                  <Link href="/auth/signup">إنشاء حساب جديد</Link>
+                </Button>
               </div>
             </div>
 
@@ -248,20 +217,18 @@ export default function HomePage() {
               جاهز ترتّب حلقتك؟
             </h2>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              {showTry ? (
-                <Button
-                  asChild
-                  size="lg"
-                  className={`min-h-[48px] text-base font-bold px-7 ${styles.press}`}
-                >
-                  <TryCtaLink>جرّب بحلقتي</TryCtaLink>
-                </Button>
-              ) : null}
               <Button
                 asChild
                 size="lg"
-                variant={showTry ? 'outline' : 'default'}
-                className={`min-h-[48px] text-base px-6 ${showTry ? 'bg-transparent' : 'font-bold'} ${styles.press}`}
+                className={`min-h-[48px] text-base font-bold px-7 ${styles.press}`}
+              >
+                <TryCtaLink>جرّب بحلقتي</TryCtaLink>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className={`min-h-[48px] text-base px-6 bg-transparent ${styles.press}`}
               >
                 <Link href="/auth/signup">إنشاء حساب جديد</Link>
               </Button>

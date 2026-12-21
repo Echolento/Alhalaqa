@@ -1,6 +1,5 @@
 'use client'
 
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Sticky try-flow header: step nav + restart. Hides on scroll down and returns
 // on scroll up (rAF-throttled, 6px threshold, reduced-motion aware).
 
@@ -10,7 +9,7 @@ import Link from 'next/link'
 import { ChevronLeft, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { Step } from './demo-state'
+import type { Step } from '@/lib/try/demo-state'
 
 export function TryHeader(props: {
   step: Step
