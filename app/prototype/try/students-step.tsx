@@ -424,6 +424,81 @@ export function StudentsStep(props: {
   const lockedCount = review ? review.filter((r) => r.locked).length : 0
   const simChosenCount = simSelected.filter(Boolean).length
 
+  // Anything needing attention (unnamed / duplicate / bad number) sits at the
+  // top so it is visible without scrolling. Rows never reorder while typing.
+  const issueRows = review ? review.filter((r) => r.locked || r.needsName) : []
+  const cleanRows = review ? review.filter((r) => !r.locked && !r.needsName) : []
+
+  function renderReviewRow(r: ReviewItem) {
+    const highlighted = r.locked || (r.needsName && !r.ok)
+    return (
+      <li
+        key={r.id}
+        className={cn(
+          'flex items-start gap-3 px-3 py-2.5',
+          highlighted && 'bg-amber-50/60',
+        )}
+      >
+        <Checkbox
+          checked={r.ok && r.checked}
+          disabled={!r.ok}
+          onCheckedChange={() => toggleReview(r.id)}
+          aria-label={r.name || r.showPhone || 'جهة اتصال'}
+          className="mt-1"
+        />
+        <div className="min-w-0 flex-1 space-y-1">
+          {r.needsName ? (
+            <>
+              <Input
+                value={r.name}
+                onChange={(e) => updateReviewName(r.id, e.target.value)}
+                placeholder="اكتب اسم الطالب"
+                aria-label={r.showPhone ? `اسم الطالب ${r.showPhone}` : 'اسم الطالب'}
+                data-testid={`review-name-${r.showPhone ?? 'nophone'}`}
+                className="h-9 min-h-[40px] text-sm font-bold"
+              />
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                {r.showPhone ? (
+                  <span dir="ltr" className="text-xs text-muted-foreground tabular-nums">
+                    {r.showPhone}
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted-foreground">بدون رقم</span>
+                )}
+                {r.reason ? (
+                  <span className="text-xs font-bold text-amber-800">· {r.reason}</span>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <>
+              <p
+                className={cn(
+                  'font-bold text-sm truncate',
+                  r.locked && 'text-muted-foreground',
+                )}
+              >
+                {r.name || 'بدون اسم'}
+              </p>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                {r.showPhone ? (
+                  <span dir="ltr" className="text-xs text-muted-foreground tabular-nums">
+                    {r.showPhone}
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted-foreground">بدون رقم</span>
+                )}
+                {r.locked && r.reason ? (
+                  <span className="text-xs font-bold text-amber-800">· {r.reason}</span>
+                ) : null}
+              </div>
+            </>
+          )}
+        </div>
+      </li>
+    )
+  }
+
   return (
     <section className="container mx-auto px-4 md:px-6 py-8 md:py-12">
       <div className="max-w-2xl mx-auto space-y-5">
@@ -440,10 +515,10 @@ export function StudentsStep(props: {
         </div>
 
         {/* Primary path: phone contacts */}
-        <Card className="border-primary/30 shadow-sm">
+        <Card>
           <CardContent className="p-5 space-y-4">
             <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
                 <Contact className="w-5 h-5" />
               </span>
               <div className="space-y-0.5">
@@ -473,7 +548,7 @@ export function StudentsStep(props: {
                     setSimSelected(SIMULATED_CONTACTS.map(() => true))
                     setSheetOpen(true)
                   }}
-                  className="font-bold text-primary underline underline-offset-2"
+                  className="font-bold text-primary underline underline-offset-2 rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   جرّب المحاكاة بدلها
                 </button>
@@ -484,14 +559,15 @@ export function StudentsStep(props: {
 
         {/* Review before saving (picked contacts) */}
         {review ? (
-          <Card className="border-primary/30">
-            <CardContent className="p-5 space-y-3">
+          <Card>
+            <CardContent className="p-5 space-y-4">
               <div>
                 <p className="font-bold">راجع طلابك</p>
                 <p className="text-xs text-muted-foreground leading-5 mt-0.5">
-                  شيل علامة عن أي حد مش عايزه. اللي من غير اسم اكتبله اسم هنا وهيتضاف معاهم.
+                  اللي عليه مشكلة أو من غير اسم في الأول فوق. شيل علامة عن أي حد مش عايزه،
+                  وسمّي اللي من غير اسم عشان يتضاف.
                 </p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-[11px] font-bold">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-xs font-bold">
                   <span className="text-emerald-700">{chosenCount} هيتضافوا</span>
                   {needNameCount > 0 ? (
                     <span className="text-amber-800">{needNameCount} محتاجين اسم</span>
@@ -502,83 +578,27 @@ export function StudentsStep(props: {
                 </div>
               </div>
 
-              <ul className="divide-y rounded-xl border max-h-80 overflow-auto">
-                {review.map((r) => {
-                  const highlighted = r.locked || (r.needsName && !r.ok)
-                  return (
-                    <li
-                      key={r.id}
-                      className={cn(
-                        'flex items-start gap-3 px-3 py-2.5',
-                        highlighted && 'bg-amber-50/60',
-                      )}
-                    >
-                      <Checkbox
-                        checked={r.ok && r.checked}
-                        disabled={!r.ok}
-                        onCheckedChange={() => toggleReview(r.id)}
-                        aria-label={r.name || r.showPhone || 'جهة اتصال'}
-                        className="mt-1"
-                      />
-                      <div className="min-w-0 flex-1 space-y-1">
-                        {r.needsName ? (
-                          <>
-                            <Input
-                              value={r.name}
-                              onChange={(e) => updateReviewName(r.id, e.target.value)}
-                              placeholder="اكتب اسم الطالب"
-                              aria-label={
-                                r.showPhone ? `اسم الطالب ${r.showPhone}` : 'اسم الطالب'
-                              }
-                              data-testid={`review-name-${r.showPhone ?? 'nophone'}`}
-                              className="h-9 min-h-[40px] text-sm font-bold"
-                            />
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                              {r.showPhone ? (
-                                <span dir="ltr" className="text-xs text-muted-foreground">
-                                  {r.showPhone}
-                                </span>
-                              ) : (
-                                <span className="text-xs text-muted-foreground/70">بدون رقم</span>
-                              )}
-                              {r.reason ? (
-                                <span className="text-[11px] font-bold text-amber-800">
-                                  · {r.reason}
-                                </span>
-                              ) : null}
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <p
-                              className={cn(
-                                'font-bold text-sm truncate',
-                                r.locked && 'text-muted-foreground',
-                              )}
-                            >
-                              {r.name || 'بدون اسم'}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                              {r.showPhone ? (
-                                <span dir="ltr" className="text-xs text-muted-foreground">
-                                  {r.showPhone}
-                                </span>
-                              ) : (
-                                <span className="text-xs text-muted-foreground/70">بدون رقم</span>
-                              )}
-                              {r.locked && r.reason ? (
-                                <span className="text-[11px] font-bold text-amber-800">
-                                  · {r.reason}
-                                </span>
-                              ) : null}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
+              {issueRows.length > 0 ? (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold text-amber-800">
+                    محتاجين مراجعة ({issueRows.length})
+                  </p>
+                  <ul className="divide-y divide-border/70 rounded-lg bg-muted/40 max-h-72 overflow-auto">
+                    {issueRows.map(renderReviewRow)}
+                  </ul>
+                </div>
+              ) : null}
+
+              {cleanRows.length > 0 ? (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold text-muted-foreground">
+                    جاهزين للإضافة ({cleanRows.length})
+                  </p>
+                  <ul className="divide-y divide-border/70 rounded-lg bg-muted/40 max-h-72 overflow-auto">
+                    {cleanRows.map(renderReviewRow)}
+                  </ul>
+                </div>
+              ) : null}
 
               <Button
                 type="button"
@@ -647,10 +667,10 @@ export function StudentsStep(props: {
               type="button"
               data-testid="paste-toggle"
               onClick={() => setPasteOpen((v) => !v)}
-              className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start"
+              className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start rounded-t-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <span className="space-y-0.5">
-                <span className="block font-bold text-sm">عندك قائمة أسماء جاهزة؟</span>
+                <span className="block font-bold text-sm text-balance">عندك قائمة أسماء جاهزة؟</span>
                 <span className="block text-xs text-muted-foreground">
                   الصقها هنا — اسم في كل سطر، أو اسم وبعده رقم الموبايل.
                 </span>
@@ -685,7 +705,7 @@ export function StudentsStep(props: {
                 </div>
 
                 {raw.trim() !== '' ? (
-                  <div className="space-y-3 rounded-xl border bg-muted/30 p-3">
+                  <div className="space-y-3 rounded-lg bg-muted/40 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-bold">
                         {validRows.length > 0
@@ -700,20 +720,14 @@ export function StudentsStep(props: {
                     </div>
 
                     {validRows.length > 0 ? (
-                      <ul className="divide-y rounded-lg border bg-background max-h-56 overflow-auto">
+                      <ul className="divide-y divide-border/60 max-h-56 overflow-auto">
                         {validRows.map((r) => (
                           <li
                             key={`${r.line}-${r.name}`}
-                            className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
+                            className="flex items-center justify-between gap-2 px-1 py-2 text-sm"
                           >
                             <span className="font-bold truncate">{r.name}</span>
-                            <span
-                              dir="ltr"
-                              className={cn(
-                                'text-xs shrink-0',
-                                r.phone ? 'text-muted-foreground' : 'text-muted-foreground/70',
-                              )}
-                            >
+                            <span dir="ltr" className="text-xs shrink-0 text-muted-foreground tabular-nums">
                               {r.phone ?? 'بدون رقم'}
                             </span>
                           </li>
@@ -726,7 +740,7 @@ export function StudentsStep(props: {
                         {badRows.map((r) => (
                           <li
                             key={`bad-${r.line}`}
-                            className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"
+                            className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5"
                           >
                             <span className="font-bold shrink-0">سطر {r.line}:</span>
                             <span className="truncate">{r.raw}</span>
@@ -769,7 +783,7 @@ export function StudentsStep(props: {
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
               </div>
-              <ul className="divide-y rounded-xl border max-h-64 overflow-auto">
+              <ul className="divide-y divide-border/70 rounded-lg bg-muted/40 max-h-64 overflow-auto">
                 {state.students.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2">
                     <div className="min-w-0">
@@ -800,7 +814,7 @@ export function StudentsStep(props: {
         <button
           type="button"
           onClick={props.onBack}
-          className="mx-auto flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="mx-auto flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           رجوع للإعداد
         </button>
@@ -821,7 +835,7 @@ export function StudentsStep(props: {
             <span className="text-xs text-muted-foreground">اختار الطلاب</span>
             <button
               type="button"
-              className="text-xs font-bold text-primary"
+              className="rounded-sm text-xs font-bold text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               onClick={() =>
                 setSimSelected(SIMULATED_CONTACTS.map((_, i) => simChosenCount < SIMULATED_CONTACTS.length ? true : !simSelected[i]))
               }
@@ -841,7 +855,7 @@ export function StudentsStep(props: {
                     }
                     aria-label={c.name || c.phone || 'جهة اتصال'}
                   />
-                  <span className="w-9 h-9 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center shrink-0">
+                  <span className="w-9 h-9 rounded-full bg-muted text-muted-foreground font-bold text-sm flex items-center justify-center shrink-0">
                     {(c.name || '؟').charAt(0)}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -849,11 +863,11 @@ export function StudentsStep(props: {
                       {c.name || 'بدون اسم'}
                     </span>
                     {c.phone ? (
-                      <span dir="ltr" className="block text-xs text-muted-foreground w-fit">
+                      <span dir="ltr" className="block text-xs text-muted-foreground w-fit tabular-nums">
                         {c.phone}
                       </span>
                     ) : (
-                      <span className="block text-xs text-muted-foreground/70">بدون رقم</span>
+                      <span className="block text-xs text-muted-foreground">بدون رقم</span>
                     )}
                   </span>
                 </label>

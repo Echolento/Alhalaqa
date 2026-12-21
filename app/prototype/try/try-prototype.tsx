@@ -22,6 +22,7 @@ import Link from 'next/link'
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronLeft,
   Clock,
   Lock,
   Plus,
@@ -30,7 +31,6 @@ import {
   Undo2,
 } from 'lucide-react'
 import { StudentsStep } from './students-step'
-import { ClaimBanner } from './claim-banner'
 import { billingState } from '@/lib/billing-state'
 import { firstBillDate, formatDueDateAr } from '@/lib/billing-next'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
@@ -333,21 +333,27 @@ export function TryPrototype() {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Prototype ribbon */}
       <div className="bg-amber-100 text-amber-900 text-xs font-bold text-center py-1.5 px-3 border-b border-amber-200">
-        نموذج تجريبي — PROTOTYPE · بيانات على الجهاز ده بس · مش جزء من التطبيق
+        نسخة تجريبية — البيانات محفوظة على الجهاز ده بس · مش جزء من التطبيق
       </div>
 
-      {/* Header */}
-      <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
-        <div className="container mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <span className="w-11 h-11 bg-card/50 border border-border rounded-xl flex items-center justify-center p-1">
+      {/* Header — on mobile the step nav drops to its own row */}
+      <header className="border-b border-border bg-background sticky top-0 z-40">
+        <div className="container mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <Link
+            href="/"
+            className="order-1 flex items-center gap-2.5 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <span className="w-11 h-11 bg-card border border-border rounded-lg flex items-center justify-center p-1">
               <Image src="/Logo.png" alt="الحلقة" width={36} height={36} className="object-contain" />
             </span>
             <span className="font-extrabold text-lg">الحلقة</span>
           </Link>
 
           {state.step !== 'entry' ? (
-            <nav className="flex items-center gap-1 text-xs md:text-sm" aria-label="خطوات التجربة">
+            <nav
+              className="order-3 w-full justify-center flex items-center gap-1 text-xs md:text-sm sm:order-2 sm:w-auto"
+              aria-label="خطوات التجربة"
+            >
               <StepChip
                 n={1}
                 label="الإعداد"
@@ -356,7 +362,7 @@ export function TryPrototype() {
                 disabled={!canGoSetup}
                 onClick={() => canGoSetup && patch({ step: 'setup' })}
               />
-              <span className="text-muted-foreground/50">←</span>
+              <ChevronLeft className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
               <StepChip
                 n={2}
                 label="الطلاب"
@@ -365,7 +371,7 @@ export function TryPrototype() {
                 disabled={!canGoStudents}
                 onClick={() => canGoStudents && patch({ step: 'students' })}
               />
-              <span className="text-muted-foreground/50">←</span>
+              <ChevronLeft className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
               <StepChip
                 n={3}
                 label="الحلقة"
@@ -376,10 +382,7 @@ export function TryPrototype() {
               />
             </nav>
           ) : (
-            <div className="flex items-center gap-2">
-              <Button asChild variant="ghost" className="hidden sm:inline-flex">
-                <Link href="/auth/login">تسجيل الدخول</Link>
-              </Button>
+            <div className="order-2">
               <Button asChild>
                 <Link href="/auth/signup">إنشاء حساب</Link>
               </Button>
@@ -389,11 +392,11 @@ export function TryPrototype() {
           {state.step !== 'entry' ? (
             <Button
               variant="ghost"
-              size="sm"
               onClick={() => {
                 if (window.confirm('تبدأ من الأول؟ كل اللي في التجربة هيتمسح.')) restart()
               }}
-              className="text-muted-foreground shrink-0"
+              className="order-2 sm:order-3 min-h-[44px] px-2 sm:px-3 text-muted-foreground shrink-0"
+              aria-label="ابدأ من جديد"
             >
               <RotateCcw className="w-4 h-4" />
               <span className="hidden sm:inline">ابدأ من جديد</span>
@@ -455,7 +458,7 @@ export function TryPrototype() {
         </summary>
         <pre
           dir="ltr"
-          className="mt-2 max-h-72 overflow-auto rounded-lg border bg-muted/40 p-3 text-[11px] leading-relaxed"
+          className="mt-2 max-h-72 overflow-auto rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed"
         >
           {JSON.stringify(
             {
@@ -513,7 +516,7 @@ function StepChip(props: {
       onClick={props.onClick}
       disabled={props.disabled}
       className={cn(
-        'flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold transition-colors',
+        'flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
         props.active
           ? 'bg-primary text-primary-foreground'
           : props.done
@@ -524,7 +527,7 @@ function StepChip(props: {
     >
       <span
         className={cn(
-          'flex h-5 w-5 items-center justify-center rounded-full text-[10px]',
+          'flex h-5 w-5 items-center justify-center rounded-full text-xs leading-none tabular-nums',
           props.active ? 'bg-primary-foreground/20' : 'bg-muted',
         )}
       >
@@ -541,9 +544,6 @@ function EntryStep(props: { onStart: () => void }) {
   return (
     <section className="container mx-auto px-6 py-14 md:py-24">
       <div className="max-w-2xl mx-auto text-center space-y-6">
-        <Badge variant="secondary" className="bg-primary/10 text-primary border-transparent px-3 py-1">
-          تجربة بدون حساب
-        </Badge>
         <h1 className="text-4xl md:text-5xl font-bold leading-tight text-balance">
           جرّب الحلقة <span className="text-primary">بطلابك الحقيقيين</span>
         </h1>
@@ -551,39 +551,26 @@ function EntryStep(props: { onStart: () => void }) {
           استورد طلابك من جهات الاتصال على موبايلك، وشوف مستحقاتك بالأرقام الحقيقية —
           قبل ما تعمل حساب. كل اللي تضيفه هنا ينتقل معاك لما تسجّل.
         </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+        <div className="pt-2">
           <Button size="lg" className="text-lg px-8 min-h-[52px]" onClick={props.onStart}>
             جرّب بحلقتي
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <Button asChild variant="outline" size="lg" className="text-lg px-6 bg-transparent min-h-[52px]">
-            <Link href="/auth/signup">إنشاء حساب جديد</Link>
-          </Button>
         </div>
-        <p className="text-xs text-muted-foreground pt-2">
+        <p className="text-sm text-muted-foreground">
           عندك حساب بالفعل؟{' '}
-          <Link href="/auth/login" className="text-primary hover:underline font-bold">
+          <Link
+            href="/auth/login"
+            className="text-primary hover:underline font-bold rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
             تسجيل الدخول
           </Link>
         </p>
       </div>
 
-      <div className="max-w-3xl mx-auto mt-16 grid gap-3 sm:grid-cols-3 text-sm">
-        <div className="rounded-xl border bg-card p-4 space-y-1">
-          <p className="font-bold">من جهات اتصالك</p>
-          <p className="text-muted-foreground leading-6">
-            استورد الطلاب من موبايلك بضغطة — أو الصق قائمة لو عندك.
-          </p>
-        </div>
-        <div className="rounded-xl border bg-card p-4 space-y-1">
-          <p className="font-bold">أرقام حقيقية</p>
-          <p className="text-muted-foreground leading-6">نفس قواعد الحساب اللي بيستخدمها التطبيق.</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4 space-y-1">
-          <p className="font-bold">بياناتك لوحدك</p>
-          <p className="text-muted-foreground leading-6">مش بتظهر لحد، ومش بتضيع لو عملت حساب.</p>
-        </div>
-      </div>
+      <p className="max-w-2xl mx-auto mt-16 text-center text-sm text-muted-foreground">
+        بدون تسجيل · أرقام حقيقية بنفس قواعد التطبيق · بياناتك لوحدك
+      </p>
     </section>
   )
 }
@@ -714,7 +701,7 @@ function SetupStep(props: {
         <button
           type="button"
           onClick={props.onBack}
-          className="mx-auto flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="mx-auto flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           رجوع
         </button>
@@ -779,11 +766,9 @@ function ProgressStep(props: {
   return (
     <section className="container mx-auto px-4 md:px-6 pt-6 md:pt-10 pb-28">
       <div className="max-w-2xl mx-auto space-y-5">
-        <ClaimBanner onOpenClaim={props.onOpenClaim} />
-
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl md:text-3xl font-extrabold">حلقتك</h1>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-balance">حلقتك</h1>
             <p className="text-sm text-muted-foreground">{monthLabel}</p>
           </div>
           <Button
@@ -810,8 +795,8 @@ function ProgressStep(props: {
           </Card>
         ) : (
           <>
-            {/* Summary tiles */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {/* Summary panel — one surface, hairline separators */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-px overflow-hidden rounded-lg border bg-border">
               <SummaryTile label="تحت الحساب" value={`${rows.length}`} hint="طالب" />
               <SummaryTile
                 label="دفعوا"
@@ -842,11 +827,18 @@ function ProgressStep(props: {
                       <span className="font-bold">
                         حصّلت {collected} من {expectedHere} {CURRENCY_SYMBOL}
                       </span>
-                      <span className="font-extrabold text-primary">{pct}%</span>
+                      <span className="font-extrabold text-primary tabular-nums">{pct}%</span>
                     </div>
-                    <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
+                    <div
+                      className="h-2.5 w-full rounded-full bg-muted overflow-hidden"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={pct}
+                      aria-label="نسبة التحصيل"
+                    >
                       <div
-                        className="h-full rounded-full bg-primary transition-all duration-500"
+                        className="h-full rounded-full bg-primary transition-all duration-500 motion-reduce:transition-none"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -878,8 +870,8 @@ function ProgressStep(props: {
         )}
 
         {/* Locked feature example (non-goal gate) */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-dashed px-4 py-3 bg-muted/20">
-          <span className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg bg-muted/40 px-4 py-3">
+          <span className="w-9 h-9 rounded-md bg-background flex items-center justify-center shrink-0">
             <Lock className="w-4 h-4 text-muted-foreground" />
           </span>
           <div className="flex-1">
@@ -900,14 +892,14 @@ function ProgressStep(props: {
         <button
           type="button"
           onClick={props.onBack}
-          className="mx-auto flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="mx-auto flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           رجوع للطلاب
         </button>
       </div>
 
       {/* Persistent bottom claim bar — the account option stays in reach while scrolling */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-primary/20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background">
         <div className="container mx-auto max-w-2xl px-4 py-3 flex items-center justify-between gap-3">
           <p className="text-sm font-bold leading-5">
             <span className="hidden sm:inline">كل اللي عملته هنا ينتقل معاك لحسابك.</span>
@@ -917,7 +909,7 @@ function ProgressStep(props: {
             type="button"
             data-testid="claim-bottom"
             onClick={props.onOpenClaim}
-            className="min-h-[46px] px-5 font-extrabold shadow-md shrink-0"
+            className="min-h-[46px] px-5 font-extrabold shrink-0"
           >
             إنشاء حساب مجاناً
             <ArrowLeft className="w-4 h-4" />
@@ -934,22 +926,22 @@ function SummaryTile(props: {
   hint: string
   tone?: 'good' | 'bad' | 'sky' | 'neutral'
 }) {
-  const toneClass =
+  const hintTone =
     props.tone === 'good'
       ? 'text-emerald-700'
       : props.tone === 'bad'
         ? 'text-red-700'
         : props.tone === 'sky'
           ? 'text-sky-700'
-          : 'text-foreground'
+          : 'text-muted-foreground'
   return (
-    <Card>
-      <CardContent className="p-3 md:p-4 space-y-0.5">
-        <p className="text-xs text-muted-foreground">{props.label}</p>
-        <p className={cn('text-2xl font-extrabold leading-tight', toneClass)}>{props.value}</p>
-        <p className="text-xs text-muted-foreground truncate">{props.hint}</p>
-      </CardContent>
-    </Card>
+    <div className="bg-card p-3 md:p-4 space-y-0.5">
+      <p className="text-xs text-muted-foreground">{props.label}</p>
+      <p className="text-2xl font-extrabold leading-tight tabular-nums text-foreground">
+        {props.value}
+      </p>
+      <p className={cn('text-xs truncate', hintTone)}>{props.hint}</p>
+    </div>
   )
 }
 
@@ -966,7 +958,7 @@ function StudentRow(props: {
   return (
     <Card
       className={cn(
-        'overflow-hidden border shadow-sm',
+        'overflow-hidden border shadow-none',
         isPaid && 'bg-emerald-50/50 border-emerald-100',
         isAwaiting && 'bg-sky-50/40 border-sky-100',
         !isPaid && !isAwaiting && isOverdue && 'bg-red-50/40 border-red-100',
@@ -998,11 +990,11 @@ function StudentRow(props: {
                 <Badge className="bg-red-100 text-red-700 border-transparent">غير مدفوع</Badge>
               )}
               {student.phone ? (
-                <span dir="ltr" className="text-[11px] text-muted-foreground">
+                <span dir="ltr" className="text-xs text-muted-foreground tabular-nums">
                   {student.phone}
                 </span>
               ) : (
-                <span className="text-[11px] text-muted-foreground/70">بدون رقم</span>
+                <span className="text-xs text-muted-foreground">بدون رقم</span>
               )}
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
@@ -1020,13 +1012,14 @@ function StudentRow(props: {
           </div>
         </div>
 
-        <div className="shrink-0">
+        <div className="shrink-0 sm:w-[132px] flex sm:justify-end">
           {isPaid ? (
             <Button
               type="button"
               variant="ghost"
               size="icon"
               aria-label={`تراجع عن دفع ${student.name}`}
+              title="تراجع عن الدفع"
               data-testid={`undo-${student.name}`}
               onClick={props.onToggle}
               className="h-11 w-11 text-red-600 hover:text-red-700 hover:bg-red-50"
@@ -1079,14 +1072,14 @@ function ClaimDialog(props: {
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="rounded-xl border bg-muted/30 p-3 text-sm space-y-1">
+          <div className="rounded-lg bg-muted/40 p-3 text-sm space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">الطلاب</span>
-              <span className="font-bold">{state.students.length} طالب</span>
+              <span className="font-bold tabular-nums">{state.students.length} طالب</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">السعر</span>
-              <span className="font-bold">{rateText}</span>
+              <span className="font-bold tabular-nums">{rateText}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">الجدول</span>
@@ -1096,20 +1089,16 @@ function ClaimDialog(props: {
 
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span>بياناتك الحقيقية هتفضل زي ما هي.</span>
+              <ShieldCheck className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+              <span>بياناتك الحقيقية هتفضل زي ما هي، وتفتح حلقتك من أي جهاز.</span>
             </li>
             <li className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span>تفتح حلقتك من أي جهاز.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
               <span>كود انضمام لأولياء الأمور وإرسال الإيصالات والتنبيهات.</span>
             </li>
           </ul>
 
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 leading-5">
+          <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 leading-5">
             لو الإيميل ده عليه حساب بالفعل: نسجّل دخولك ونضيف الطلاب دول لحلقتك الحالية —
             من غير ما نغيّر بياناتك الموجودة.
           </div>
@@ -1120,8 +1109,8 @@ function ClaimDialog(props: {
           </p>
 
           {stubClicked ? (
-            <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm leading-6">
-              <p className="font-bold text-primary">هنا في النسخة الحقيقية يبدأ إنشاء الحساب.</p>
+            <div className="rounded-lg bg-muted/40 p-3 text-sm leading-6">
+              <p className="font-bold">هنا في النسخة الحقيقية يبدأ إنشاء الحساب.</p>
               <p className="text-muted-foreground mt-1">
                 {state.students.length} طالب و{rateText} جاهزين للانتقال زي ما هم — مفيش إعادة كتابة.
               </p>
@@ -1142,7 +1131,7 @@ function ClaimDialog(props: {
             type="button"
             data-testid="claim-stub"
             onClick={() => setStubClicked(true)}
-            className="min-h-[48px] text-base font-extrabold flex-1 shadow-md"
+            className="min-h-[48px] text-base font-extrabold flex-1"
           >
             إنشاء حساب مجاناً
             <ArrowLeft className="w-4 h-4" />
