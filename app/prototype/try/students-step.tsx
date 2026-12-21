@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import type { DemoState, DemoStudent } from './try-prototype'
+import { ClaimBanner } from './claim-banner'
 import { firstBillDate } from '@/lib/billing-next'
 import { formatPhoneNumber, isValidPhoneNumber } from '@/lib/phone-utils'
 import {
@@ -63,6 +64,10 @@ type ReviewItem = {
   showPhone: string | null
   checked: boolean
   ok: boolean
+  /** Contact had no name — editable inline; becomes importable once named. */
+  needsName: boolean
+  /** Cannot be imported even with a name (bad or duplicate phone / name). */
+  locked?: boolean
   reason?: string
 }
 
@@ -96,46 +101,70 @@ function buildContactReview(items: PickedContact[], existing: DemoStudent[]): Re
     const name = (c.name ?? '').trim().replace(/\s+/g, ' ')
     const rawPhone = (c.phone ?? '').trim()
 
-    if (!name) {
-      return {
-        id,
-        name: '',
-        phone: null,
-        showPhone: rawPhone || null,
-        checked: false,
-        ok: false,
-        reason: 'من غير اسم — اتعرف عليه في جهات الاتصال',
-      }
-    }
-
     if (rawPhone) {
       const formatted = normalizePickedPhone(rawPhone)
       if (!isValidPhoneNumber(formatted)) {
         return {
           id,
-          name,
+          name: name || 'بدون اسم',
           phone: null,
           showPhone: rawPhone,
           checked: false,
           ok: false,
+          needsName: false,
+          locked: true,
           reason: 'الرقم مش واضح',
         }
       }
       if (seenPhones.has(formatted)) {
         return {
           id,
-          name,
-          phone: formatted,
+          name: name || 'بدون اسم',
+          phone: null,
           showPhone: formatted,
           checked: false,
           ok: false,
+          needsName: false,
+          locked: true,
           reason: 'الرقم مكرر',
         }
       }
       seenPhones.add(formatted)
-      return { id, name, phone: formatted, showPhone: formatted, checked: true, ok: true }
+      if (!name) {
+        // Saved without a name: let the teacher name them right here.
+        return {
+          id,
+          name: '',
+          phone: formatted,
+          showPhone: formatted,
+          checked: false,
+          ok: false,
+          needsName: true,
+        }
+      }
+      return {
+        id,
+        name,
+        phone: formatted,
+        showPhone: formatted,
+        checked: true,
+        ok: true,
+        needsName: false,
+      }
     }
 
+    // No phone number saved with the contact.
+    if (!name) {
+      return {
+        id,
+        name: '',
+        phone: null,
+        showPhone: null,
+        checked: false,
+        ok: false,
+        needsName: true,
+      }
+    }
     const key = normName(name)
     if (seenNameOnly.has(key)) {
       return {
@@ -145,11 +174,13 @@ function buildContactReview(items: PickedContact[], existing: DemoStudent[]): Re
         showPhone: null,
         checked: false,
         ok: false,
+        needsName: false,
+        locked: true,
         reason: 'الاسم مكرر',
       }
     }
     seenNameOnly.add(key)
-    return { id, name, phone: null, showPhone: null, checked: true, ok: true }
+    return { id, name, phone: null, showPhone: null, checked: true, ok: true, needsName: false }
   })
 }
 
@@ -306,6 +337,37 @@ export function StudentsStep(props: {
     )
   }
 
+  function updateReviewName(id: string, value: string) {
+    setReview((prev) => {
+      if (!prev) return prev
+      const trimmed = value.trim().replace(/\s+/g, ' ')
+      return prev.map((r) => {
+        if (r.id !== id || !r.needsName) return r
+        if (!trimmed) {
+          return { ...r, name: value, ok: false, checked: false, reason: undefined }
+        }
+        if (!r.phone) {
+          const key = normName(trimmed)
+          const dupExisting = state.students.some(
+            (s) => !s.phone && normName(s.name) === key,
+          )
+          const dupInReview = prev.some(
+            (o) =>
+              o.id !== r.id &&
+              o.needsName &&
+              o.phone === null &&
+              o.ok &&
+              normName(o.name) === key,
+          )
+          if (dupExisting || dupInReview) {
+            return { ...r, name: value, ok: false, checked: false, reason: 'الاسم مكرر' }
+          }
+        }
+        return { ...r, name: value, ok: true, checked: true, reason: undefined }
+      })
+    })
+  }
+
   function saveContacts() {
     if (!review) return
     const chosen = review.filter((r) => r.ok && r.checked)
@@ -358,19 +420,17 @@ export function StudentsStep(props: {
   }
 
   const chosenCount = review ? review.filter((r) => r.ok && r.checked).length : 0
+  const needNameCount = review ? review.filter((r) => r.needsName && !r.ok).length : 0
+  const lockedCount = review ? review.filter((r) => r.locked).length : 0
   const simChosenCount = simSelected.filter(Boolean).length
 
   return (
     <section className="container mx-auto px-4 md:px-6 py-8 md:py-12">
       <div className="max-w-2xl mx-auto space-y-5">
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
-          <p className="text-sm leading-6">
-            طلابك هيتنقلوا زي ما هم لما تنشئ حساب — التجربة دلوقتي على الجهاز ده بس.
-          </p>
-          <Button onClick={props.onOpenClaim} className="shrink-0 min-h-[44px]">
-            احفظ حلقتك
-          </Button>
-        </div>
+        <ClaimBanner
+          onOpenClaim={props.onOpenClaim}
+          text="الطلاب اللي ضفتهم هيتنقلوا زي ما هم — التجربة دلوقتي على الجهاز ده بس."
+        />
 
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight">ضيف طلابك</h1>
@@ -429,30 +489,50 @@ export function StudentsStep(props: {
               <div>
                 <p className="font-bold">راجع طلابك</p>
                 <p className="text-xs text-muted-foreground leading-5 mt-0.5">
-                  شيل علامة عن أي حد مش عايزه. السطور اللي عليها تنبيه مش هتتضاف.
+                  شيل علامة عن أي حد مش عايزه. اللي من غير اسم اكتبله اسم هنا وهيتضاف معاهم.
                 </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-[11px] font-bold">
+                  <span className="text-emerald-700">{chosenCount} هيتضافوا</span>
+                  {needNameCount > 0 ? (
+                    <span className="text-amber-800">{needNameCount} محتاجين اسم</span>
+                  ) : null}
+                  {lockedCount > 0 ? (
+                    <span className="text-amber-800">{lockedCount} مش هيتضافوا</span>
+                  ) : null}
+                </div>
               </div>
 
-              {review.some((r) => !r.ok) ? (
-                <div className="space-y-1.5">
-                  <p className="text-xs font-bold text-amber-800">
-                    مش هيتضافوا ({review.filter((r) => !r.ok).length})
-                  </p>
-                  <ul className="divide-y rounded-xl border border-amber-200 bg-amber-50/60">
-                    {review
-                      .filter((r) => !r.ok)
-                      .map((r) => (
-                        <li key={r.id} className="flex items-start gap-3 px-3 py-2.5">
-                          <Checkbox
-                            checked={false}
-                            disabled
-                            aria-label={r.name || r.showPhone || 'جهة اتصال'}
-                            className="mt-1"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-bold text-sm truncate text-muted-foreground">
-                              {r.name || 'بدون اسم'}
-                            </p>
+              <ul className="divide-y rounded-xl border max-h-80 overflow-auto">
+                {review.map((r) => {
+                  const highlighted = r.locked || (r.needsName && !r.ok)
+                  return (
+                    <li
+                      key={r.id}
+                      className={cn(
+                        'flex items-start gap-3 px-3 py-2.5',
+                        highlighted && 'bg-amber-50/60',
+                      )}
+                    >
+                      <Checkbox
+                        checked={r.ok && r.checked}
+                        disabled={!r.ok}
+                        onCheckedChange={() => toggleReview(r.id)}
+                        aria-label={r.name || r.showPhone || 'جهة اتصال'}
+                        className="mt-1"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        {r.needsName ? (
+                          <>
+                            <Input
+                              value={r.name}
+                              onChange={(e) => updateReviewName(r.id, e.target.value)}
+                              placeholder="اكتب اسم الطالب"
+                              aria-label={
+                                r.showPhone ? `اسم الطالب ${r.showPhone}` : 'اسم الطالب'
+                              }
+                              data-testid={`review-name-${r.showPhone ?? 'nophone'}`}
+                              className="h-9 min-h-[40px] text-sm font-bold"
+                            />
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               {r.showPhone ? (
                                 <span dir="ltr" className="text-xs text-muted-foreground">
@@ -467,38 +547,37 @@ export function StudentsStep(props: {
                                 </span>
                               ) : null}
                             </div>
-                          </div>
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              <ul className="divide-y rounded-xl border max-h-72 overflow-auto">
-                {review
-                  .filter((r) => r.ok)
-                  .map((r) => (
-                    <li key={r.id} className="flex items-start gap-3 px-3 py-2.5">
-                      <Checkbox
-                        checked={r.checked}
-                        onCheckedChange={() => toggleReview(r.id)}
-                        aria-label={r.name || r.showPhone || 'جهة اتصال'}
-                        className="mt-1"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-bold text-sm truncate">{r.name}</p>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          {r.showPhone ? (
-                            <span dir="ltr" className="text-xs text-muted-foreground">
-                              {r.showPhone}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-muted-foreground/70">بدون رقم</span>
-                          )}
-                        </div>
+                          </>
+                        ) : (
+                          <>
+                            <p
+                              className={cn(
+                                'font-bold text-sm truncate',
+                                r.locked && 'text-muted-foreground',
+                              )}
+                            >
+                              {r.name || 'بدون اسم'}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              {r.showPhone ? (
+                                <span dir="ltr" className="text-xs text-muted-foreground">
+                                  {r.showPhone}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground/70">بدون رقم</span>
+                              )}
+                              {r.locked && r.reason ? (
+                                <span className="text-[11px] font-bold text-amber-800">
+                                  · {r.reason}
+                                </span>
+                              ) : null}
+                            </div>
+                          </>
+                        )}
                       </div>
                     </li>
-                  ))}
+                  )
+                })}
               </ul>
 
               <Button
@@ -511,7 +590,9 @@ export function StudentsStep(props: {
                 <Plus className="w-4 h-4" />
                 {chosenCount > 0
                   ? `احفظ ${chosenCount} طالب وروح لحلقتك`
-                  : 'اختار طالب واحد على الأقل'}
+                  : needNameCount > 0
+                    ? 'كمّل أسماء الطلاب الأول'
+                    : 'اختار طالب واحد على الأقل'}
               </Button>
             </CardContent>
           </Card>

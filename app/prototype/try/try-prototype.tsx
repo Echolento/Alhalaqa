@@ -30,6 +30,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { StudentsStep } from './students-step'
+import { ClaimBanner } from './claim-banner'
 import { billingState } from '@/lib/billing-state'
 import { firstBillDate, formatDueDateAr } from '@/lib/billing-next'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
@@ -534,21 +535,6 @@ function StepChip(props: {
   )
 }
 
-// ---------- Claim banner ----------
-
-function ClaimBanner(props: { onOpenClaim: () => void; text?: string }) {
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
-      <p className="text-sm flex-1 leading-6">
-        {props.text ?? 'تجربة محفوظة على الجهاز ده بس — أنشئ حساب تحتفظ بحلقتك وتفتحها من أي جهاز.'}
-      </p>
-      <Button onClick={props.onOpenClaim} className="shrink-0 min-h-[44px]">
-        احفظ حلقتك
-      </Button>
-    </div>
-  )
-}
-
 // ---------- Step 1: Entry ----------
 
 function EntryStep(props: { onStart: () => void }) {
@@ -791,7 +777,7 @@ function ProgressStep(props: {
   const monthLabel = today.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' })
 
   return (
-    <section className="container mx-auto px-4 md:px-6 py-6 md:py-10">
+    <section className="container mx-auto px-4 md:px-6 pt-6 md:pt-10 pb-28">
       <div className="max-w-2xl mx-auto space-y-5">
         <ClaimBanner onOpenClaim={props.onOpenClaim} />
 
@@ -904,9 +890,8 @@ function ProgressStep(props: {
           </div>
           <Button
             type="button"
-            variant="outline"
             onClick={props.onOpenClaim}
-            className="min-h-[44px] font-bold shrink-0 bg-background"
+            className="min-h-[44px] font-bold shrink-0"
           >
             إنشاء حساب
           </Button>
@@ -919,6 +904,25 @@ function ProgressStep(props: {
         >
           رجوع للطلاب
         </button>
+      </div>
+
+      {/* Persistent bottom claim bar — the account option stays in reach while scrolling */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-primary/20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div className="container mx-auto max-w-2xl px-4 py-3 flex items-center justify-between gap-3">
+          <p className="text-sm font-bold leading-5">
+            <span className="hidden sm:inline">كل اللي عملته هنا ينتقل معاك لحسابك.</span>
+            <span className="sm:hidden">احفظ حلقتك دلوقتي</span>
+          </p>
+          <Button
+            type="button"
+            data-testid="claim-bottom"
+            onClick={props.onOpenClaim}
+            className="min-h-[46px] px-5 font-extrabold shadow-md shrink-0"
+          >
+            إنشاء حساب مجاناً
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
     </section>
   )
@@ -1138,9 +1142,10 @@ function ClaimDialog(props: {
             type="button"
             data-testid="claim-stub"
             onClick={() => setStubClicked(true)}
-            className="min-h-[44px] font-bold"
+            className="min-h-[48px] text-base font-extrabold flex-1 shadow-md"
           >
-            إنشاء حساب
+            إنشاء حساب مجاناً
+            <ArrowLeft className="w-4 h-4" />
           </Button>
         </DialogFooter>
       </DialogContent>
