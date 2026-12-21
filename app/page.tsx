@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TryCtaLink } from '@/components/prototype/try-cta'
+import styles from './page.module.css'
 
 // The try-before-signup prototype only exists in dev; keep the landing CTA
 // hidden in production builds so a stray merge can never 404.
@@ -57,15 +58,15 @@ export default function HomePage() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <Button asChild variant="ghost">
+            <Button asChild variant="ghost" className={styles.press}>
               <Link href="/auth/login">تسجيل الدخول</Link>
             </Button>
             {showTry ? (
-              <Button asChild className="font-bold">
+              <Button asChild className={`font-bold ${styles.press}`}>
                 <TryCtaLink>جرّب بحلقتي</TryCtaLink>
               </Button>
             ) : (
-              <Button asChild className="font-bold">
+              <Button asChild className={`font-bold ${styles.press}`}>
                 <Link href="/auth/signup">إنشاء حساب</Link>
               </Button>
             )}
@@ -90,7 +91,11 @@ export default function HomePage() {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center min-[880px]:justify-start gap-3 pt-1">
                 {showTry ? (
                   <>
-                    <Button asChild size="lg" className="min-h-[48px] text-base font-bold px-7">
+                    <Button
+                      asChild
+                      size="lg"
+                      className={`min-h-[48px] text-base font-bold px-7 ${styles.press}`}
+                    >
                       <TryCtaLink>
                         جرّب بحلقتي
                         <ArrowLeft className="w-4 h-4" />
@@ -100,21 +105,25 @@ export default function HomePage() {
                       asChild
                       variant="outline"
                       size="lg"
-                      className="min-h-[48px] text-base px-6 bg-transparent"
+                      className={`min-h-[48px] text-base px-6 bg-transparent ${styles.press}`}
                     >
                       <Link href="/auth/signup">إنشاء حساب جديد</Link>
                     </Button>
                   </>
                 ) : (
                   <>
-                    <Button asChild size="lg" className="min-h-[48px] text-base font-bold px-7">
+                    <Button
+                      asChild
+                      size="lg"
+                      className={`min-h-[48px] text-base font-bold px-7 ${styles.press}`}
+                    >
                       <Link href="/auth/signup">إنشاء حساب جديد</Link>
                     </Button>
                     <Button
                       asChild
                       variant="outline"
                       size="lg"
-                      className="min-h-[48px] text-base px-6 bg-transparent"
+                      className={`min-h-[48px] text-base px-6 bg-transparent ${styles.press}`}
                     >
                       <Link href="/auth/login">تسجيل الدخول</Link>
                     </Button>
@@ -125,70 +134,89 @@ export default function HomePage() {
 
             {/* Product preview — illustrative roster */}
             <div
-              className="rounded-lg border bg-card p-4 md:p-5 w-full max-w-md mx-auto min-[880px]:mx-0 min-[880px]:justify-self-end"
+              className={`${styles.wrap} w-full max-w-md mx-auto min-[880px]:mx-0 min-[880px]:justify-self-end`}
               aria-label="معاينة لقائمة الطلاب في التطبيق"
             >
-              <div className="flex items-center justify-between gap-3 pb-3">
-                <div>
-                  <p className="font-bold">حلقتك</p>
-                  <p className="text-xs text-muted-foreground">ديسمبر ٢٠٢٦ · معاينة توضيحية</p>
+              <div className={`${styles.surface} rounded-lg border bg-card p-4 md:p-5`}>
+                <div className={`${styles.header} flex items-center justify-between gap-3 pb-3`}>
+                  <div>
+                    <p className="font-bold">حلقتك</p>
+                    <p className="text-xs text-muted-foreground">ديسمبر ٢٠٢٦ · معاينة توضيحية</p>
+                  </div>
+                  <span className="text-xs text-muted-foreground rounded-md bg-muted px-2 py-1">
+                    ٤ طلاب
+                  </span>
                 </div>
-                <span className="text-xs text-muted-foreground rounded-md bg-muted px-2 py-1">
-                  ٤ طلاب
-                </span>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-border py-2.5 text-xs text-muted-foreground">
-                <span>
-                  <strong className="text-foreground tabular-nums">٢</strong> دفعوا
-                </span>
-                <span>
-                  <strong className="text-foreground tabular-nums">١</strong> لسه عليهم
-                </span>
-                <span>
-                  <strong className="text-foreground tabular-nums">١</strong> لم يبدأ بعد
-                </span>
-                <span className="ms-auto">
-                  الاشتراك <strong className="text-foreground tabular-nums">٢٥٠ ج.م</strong>
-                </span>
-              </div>
+                <div
+                  className={`${styles.summary} flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-border py-2.5 text-xs text-muted-foreground`}
+                >
+                  <span>
+                    <strong className="text-foreground tabular-nums">٢</strong> دفعوا
+                  </span>
+                  <span>
+                    <strong className="text-foreground tabular-nums">١</strong> لسه عليهم
+                  </span>
+                  <span>
+                    <strong className="text-foreground tabular-nums">١</strong> لم يبدأ بعد
+                  </span>
+                  <span className="ms-auto">
+                    الاشتراك <strong className="text-foreground tabular-nums">٢٥٠ ج.م</strong>
+                  </span>
+                </div>
 
-              <ul className="divide-y divide-border/70">
-                {PREVIEW_ROWS.map((row) => {
-                  const isPaid = row.state === 'paid'
-                  const isWaiting = row.state === 'waiting'
-                  return (
-                    <li key={row.name} className="flex items-center gap-3 py-3">
-                      <span className="shrink-0">
-                        {isPaid ? (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-hidden />
-                        ) : isWaiting ? (
-                          <Clock className="w-5 h-5 text-sky-600" aria-hidden />
-                        ) : (
-                          <Clock className="w-5 h-5 text-red-500" aria-hidden />
-                        )}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-bold text-sm truncate">{row.name}</p>
-                        <p
-                          className={
-                            isPaid
-                              ? 'text-xs text-emerald-700'
-                              : isWaiting
-                                ? 'text-xs text-sky-700'
-                                : 'text-xs text-red-600'
-                          }
+                <div className={styles.progressTrack} aria-hidden>
+                  <div className={styles.progressFill} />
+                </div>
+
+                <ul className="divide-y divide-border/70">
+                  {PREVIEW_ROWS.map((row) => {
+                    const isPaid = row.state === 'paid'
+                    const isWaiting = row.state === 'waiting'
+                    return (
+                      <li key={row.name} className={`${styles.row} flex items-center gap-3 py-3`}>
+                        <span className="shrink-0">
+                          {isPaid ? (
+                            <CheckCircle2
+                              className={`${styles.statusIcon} w-5 h-5 text-emerald-600`}
+                              aria-hidden
+                            />
+                          ) : isWaiting ? (
+                            <Clock
+                              className={`${styles.statusIcon} w-5 h-5 text-sky-600`}
+                              aria-hidden
+                            />
+                          ) : (
+                            <Clock
+                              className={`${styles.statusIcon} w-5 h-5 text-red-500`}
+                              aria-hidden
+                            />
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-sm truncate">{row.name}</p>
+                          <p
+                            className={
+                              isPaid
+                                ? 'text-xs text-emerald-700'
+                                : isWaiting
+                                  ? 'text-xs text-sky-700'
+                                  : 'text-xs text-red-600'
+                            }
+                          >
+                            {row.meta}
+                          </p>
+                        </div>
+                        <span
+                          className={`${styles.price} text-xs text-muted-foreground tabular-nums shrink-0`}
                         >
-                          {row.meta}
-                        </p>
-                      </div>
-                      <span className="text-xs text-muted-foreground tabular-nums shrink-0">
-                        ٢٥٠ ج.م
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
+                          ٢٥٠ ج.م
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
             </div>
           </div>
         </section>
@@ -219,7 +247,11 @@ export default function HomePage() {
             </h2>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
               {showTry ? (
-                <Button asChild size="lg" className="min-h-[48px] text-base font-bold px-7">
+                <Button
+                  asChild
+                  size="lg"
+                  className={`min-h-[48px] text-base font-bold px-7 ${styles.press}`}
+                >
                   <TryCtaLink>جرّب بحلقتي</TryCtaLink>
                 </Button>
               ) : null}
@@ -227,7 +259,7 @@ export default function HomePage() {
                 asChild
                 size="lg"
                 variant={showTry ? 'outline' : 'default'}
-                className={`min-h-[48px] text-base px-6 ${showTry ? 'bg-transparent' : 'font-bold'}`}
+                className={`min-h-[48px] text-base px-6 ${showTry ? 'bg-transparent' : 'font-bold'} ${styles.press}`}
               >
                 <Link href="/auth/signup">إنشاء حساب جديد</Link>
               </Button>

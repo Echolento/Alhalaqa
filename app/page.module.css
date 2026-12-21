@@ -1,0 +1,166 @@
+/* Landing page motion — the hero roster preview.
+   Marketing/first-visit tier: one mild entrance with list stagger, one
+   authored progress-bar fill, and hover feedback gated to fine pointers.
+   Everything transform/opacity, with a gentler reduced-motion path. */
+
+.surface {
+  animation: cardIn 620ms var(--ease-out-strong) 60ms backwards;
+  transition:
+    transform 220ms var(--ease-out-strong),
+    border-color 200ms ease,
+    box-shadow 220ms var(--ease-out-strong);
+}
+
+.header {
+  animation: softUp 460ms var(--ease-out-strong) 120ms backwards;
+}
+
+.summary {
+  animation: softUp 460ms var(--ease-out-strong) 170ms backwards;
+}
+
+.progressTrack {
+  height: 6px;
+  border-radius: var(--radius);
+  background: var(--muted);
+  overflow: hidden;
+  margin-block: 0.75rem 0.25rem;
+}
+
+.progressFill {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transform-origin: right center;
+  transform: scaleX(0.67);
+  animation: barIn 760ms var(--ease-out-strong) 340ms backwards;
+}
+
+.row {
+  border-radius: 0.375rem;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  transition: background-color 180ms ease;
+  animation: rowIn 440ms var(--ease-out-strong) backwards;
+}
+
+.row:nth-child(1) {
+  animation-delay: 200ms;
+}
+.row:nth-child(2) {
+  animation-delay: 260ms;
+}
+.row:nth-child(3) {
+  animation-delay: 320ms;
+}
+.row:nth-child(4) {
+  animation-delay: 380ms;
+}
+
+.statusIcon {
+  transition: transform 180ms var(--ease-out-strong);
+}
+
+.price {
+  transition: color 180ms ease;
+}
+
+.press {
+  transition: transform 160ms var(--ease-out-strong);
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes softUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes barIn {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.67);
+  }
+}
+
+@keyframes fadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Hover motion only on real pointers; touch taps never fire it. */
+@media (hover: hover) and (pointer: fine) {
+  .wrap:hover .surface {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--primary) 38%, var(--border));
+    box-shadow: 0 14px 30px -16px color-mix(in oklab, var(--foreground) 24%, transparent);
+  }
+  .row:hover {
+    background-color: var(--muted);
+  }
+  .row:hover .statusIcon {
+    transform: scale(1.12);
+  }
+  .row:hover .price {
+    color: var(--foreground);
+  }
+}
+
+/* Reduced motion: opacity-only entrance, no position/scale movement. */
+@media (prefers-reduced-motion: reduce) {
+  .surface,
+  .header,
+  .summary,
+  .row {
+    animation-name: fadeOnly;
+  }
+  .progressFill {
+    animation-name: fadeOnly;
+    transform: scaleX(0.67);
+  }
+  .wrap:hover .surface {
+    transform: none;
+  }
+  .row:hover .statusIcon {
+    transform: none;
+  }
+  .press:active {
+    transform: none;
+  }
+}
