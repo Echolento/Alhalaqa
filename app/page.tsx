@@ -49,12 +49,15 @@ export default function HomePage() {
         <div className="container mx-auto max-w-6xl px-6 py-3 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="flex items-center gap-2.5 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            <span className="w-11 h-11 bg-card border border-border rounded-lg flex items-center justify-center p-1">
-              <Image src="/Logo.png" alt="الحلقة" width={36} height={36} className="object-contain" />
-            </span>
-            <span className="font-bold text-lg">الحلقة</span>
+            <Image
+              src="/Logo.png"
+              alt="الحلقة"
+              width={48}
+              height={48}
+              className="h-12 w-12 object-contain block"
+            />
           </Link>
 
           <div className="flex items-center gap-2">

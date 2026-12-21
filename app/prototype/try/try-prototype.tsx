@@ -352,12 +352,15 @@ export function TryPrototype() {
         <div className="container mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <Link
             href="/"
-            className="order-1 flex items-center gap-2.5 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="order-1 shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            <span className="w-11 h-11 bg-card border border-border rounded-lg flex items-center justify-center p-1">
-              <Image src="/Logo.png" alt="الحلقة" width={36} height={36} className="object-contain" />
-            </span>
-            <span className="font-extrabold text-lg">الحلقة</span>
+            <Image
+              src="/Logo.png"
+              alt="الحلقة"
+              width={48}
+              height={48}
+              className="h-12 w-12 object-contain block"
+            />
           </Link>
 
           <nav
