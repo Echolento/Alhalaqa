@@ -4,6 +4,8 @@
 // Full try-before-signup flow in one self-contained client file.
 // - State: sessionStorage only, no Supabase, no auth, no server actions.
 // - Billing: imports the real lib/billing-state.ts (parity by construction).
+// - Students: phone contacts import is the primary path (see students-step.tsx);
+//   paste-list is a collapsed fallback.
 // - Decisions baked in for feedback:
 //     Q1 dedicated /try screen · Q2 mark-paid in demo · Q3 session at Try click
 //     (emulated by writing state on entry) · Q4 no teacher name ·
@@ -25,9 +27,9 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
-  Trash2,
   Undo2,
 } from 'lucide-react'
+import { StudentsStep } from './students-step'
 import { billingState } from '@/lib/billing-state'
 import { firstBillDate, formatDueDateAr } from '@/lib/billing-next'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
@@ -44,7 +46,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -60,9 +61,9 @@ import { cn } from '@/lib/utils'
 const STORAGE_KEY = 'alhalaqa:prototype:try:v1'
 const EXPIRY_DAYS = 14
 
-type Step = 'entry' | 'setup' | 'students' | 'progress'
+export type Step = 'entry' | 'setup' | 'students' | 'progress'
 
-type DemoStudent = {
+export type DemoStudent = {
   id: string
   name: string
   phone: string | null
@@ -78,7 +79,7 @@ type DemoPayment = {
   paid: boolean
 }
 
-type DemoState = {
+export type DemoState = {
   step: Step
   frequency: BillingFrequency
   weekday: number | null
@@ -561,8 +562,8 @@ function EntryStep(props: { onStart: () => void }) {
           جرّب الحلقة <span className="text-primary">بطلابك الحقيقيين</span>
         </h1>
         <p className="text-lg text-muted-foreground max-w-xl mx-auto leading-8 text-pretty">
-          سجّل طلابك، وشوف مستحقاتك بالأرقام الحقيقية — قبل ما تعمل حساب.
-          كل اللي تكتبه هنا ينتقل معاك لما تسجّل.
+          استورد طلابك من جهات الاتصال على موبايلك، وشوف مستحقاتك بالأرقام الحقيقية —
+          قبل ما تعمل حساب. كل اللي تضيفه هنا ينتقل معاك لما تسجّل.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
           <Button size="lg" className="text-lg px-8 min-h-[52px]" onClick={props.onStart}>
@@ -583,8 +584,10 @@ function EntryStep(props: { onStart: () => void }) {
 
       <div className="max-w-3xl mx-auto mt-16 grid gap-3 sm:grid-cols-3 text-sm">
         <div className="rounded-xl border bg-card p-4 space-y-1">
-          <p className="font-bold">بدون تسجيل</p>
-          <p className="text-muted-foreground leading-6">ابدأ فوراً — الحساب في الآخر مش في الأول.</p>
+          <p className="font-bold">من جهات اتصالك</p>
+          <p className="text-muted-foreground leading-6">
+            استورد الطلاب من موبايلك بضغطة — أو الصق قائمة لو عندك.
+          </p>
         </div>
         <div className="rounded-xl border bg-card p-4 space-y-1">
           <p className="font-bold">أرقام حقيقية</p>
@@ -728,258 +731,6 @@ function SetupStep(props: {
           className="mx-auto flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           رجوع
-        </button>
-      </div>
-    </section>
-  )
-}
-
-// ---------- Step 3: Add students ----------
-
-function StudentsStep(props: {
-  state: DemoState
-  price: number
-  patch: (p: Partial<DemoState>) => void
-  onAddStudent: (name: string, phone: string) => { error?: string }
-  onRemoveStudent: (id: string) => void
-  onOpenClaim: () => void
-  onBack: () => void
-  onNext: () => void
-}) {
-  const { state } = props
-  const [raw, setRaw] = useState('')
-  const [singleName, setSingleName] = useState('')
-  const [singlePhone, setSinglePhone] = useState('')
-  const [singleError, setSingleError] = useState<string | null>(null)
-
-  const preview = useMemo(() => parsePaste(raw, state.students), [raw, state.students])
-  const validRows = preview.rows.filter((r) => r.ok)
-  const badRows = preview.rows.filter((r) => !r.ok)
-
-  const saveImported = () => {
-    if (validRows.length === 0) return
-    const startsOn = firstBillDate(
-      state.frequency,
-      new Date(),
-      state.frequency === 'monthly' ? null : state.weekday,
-    )
-    const added: DemoStudent[] = validRows.map((r) => ({
-      id: newId(),
-      name: r.name,
-      phone: r.phone,
-      monthly_price: props.price,
-      frequency: state.frequency,
-      starts_on: startsOn,
-      next_due_date: startsOn,
-    }))
-    props.patch({ students: [...state.students, ...added], step: 'progress' })
-  }
-
-  const handleSingleAdd = () => {
-    setSingleError(null)
-    const res = props.onAddStudent(singleName, singlePhone)
-    if (res.error) {
-      setSingleError(res.error)
-      return
-    }
-    setSingleName('')
-    setSinglePhone('')
-  }
-
-  return (
-    <section className="container mx-auto px-4 md:px-6 py-8 md:py-12">
-      <div className="max-w-2xl mx-auto space-y-5">
-        <ClaimBanner
-          onOpenClaim={props.onOpenClaim}
-          text="طلابك هيتنقلوا زي ما هم لما تنشئ حساب — التجربة دلوقتي على الجهاز ده بس."
-        />
-
-        <div className="space-y-1">
-          <h1 className="text-2xl font-extrabold tracking-tight">ضيف طلابك</h1>
-          <p className="text-sm text-muted-foreground leading-6">
-            الصق قائمة أسماء — اسم في كل سطر، أو اسم وبعده رقم الموبايل بفاصلة أو Tab.
-          </p>
-        </div>
-
-        {/* Paste list — primary path */}
-        <Card>
-          <CardContent className="p-5 space-y-4">
-            <Label htmlFor="proto_paste" className="font-bold">
-              الصق قائمة الطلاب
-            </Label>
-            <Textarea
-              id="proto_paste"
-              data-testid="paste-textarea"
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              rows={7}
-              dir="auto"
-              placeholder={'أحمد محمد\nسارة علي، 01012345678\nيوسف حسن\t01198765432'}
-              className="min-h-[160px] text-base leading-8"
-            />
-            <p className="text-xs text-muted-foreground leading-5">
-              الموبايل اختياري. أرقام مصرية بتتحوّل تلقائياً لـ +20، والسطور الفاضية أو الغلط بتتخطى.
-            </p>
-
-            {raw.trim() !== '' ? (
-              <div className="space-y-3 rounded-xl border bg-muted/30 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-bold">
-                    {validRows.length > 0
-                      ? `هيضاف ${validRows.length} طالب`
-                      : 'مفيش طلاب جاهزين للإضافة'}
-                  </p>
-                  {preview.skippedBlank > 0 ? (
-                    <span className="text-xs text-muted-foreground">
-                      {preview.skippedBlank} سطر فاضي
-                    </span>
-                  ) : null}
-                </div>
-
-                {validRows.length > 0 ? (
-                  <ul className="divide-y rounded-lg border bg-background max-h-56 overflow-auto">
-                    {validRows.map((r) => (
-                      <li
-                        key={`${r.line}-${r.name}`}
-                        className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
-                      >
-                        <span className="font-bold truncate">{r.name}</span>
-                        <span
-                          dir="ltr"
-                          className={cn(
-                            'text-xs shrink-0',
-                            r.phone ? 'text-muted-foreground' : 'text-muted-foreground/70',
-                          )}
-                        >
-                          {r.phone ?? 'بدون رقم'}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-
-                {badRows.length > 0 ? (
-                  <ul className="space-y-1.5">
-                    {badRows.map((r) => (
-                      <li
-                        key={`bad-${r.line}`}
-                        className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"
-                      >
-                        <span className="font-bold shrink-0">سطر {r.line}:</span>
-                        <span className="truncate">{r.raw}</span>
-                        <span className="ms-auto shrink-0 font-bold">{r.reason}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            ) : null}
-
-            <Button
-              type="button"
-              data-testid="save-paste"
-              onClick={saveImported}
-              disabled={validRows.length === 0}
-              className="w-full min-h-[44px] font-bold"
-            >
-              <Plus className="w-4 h-4" />
-              {validRows.length > 0 ? `احفظ ${validRows.length} طالب وروح لحلقتك` : 'احفظ الطلاب'}
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Single add — stays available */}
-        <Card>
-          <CardContent className="p-5 space-y-3">
-            <p className="font-bold text-sm">أو ضيف طالب واحد</p>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Input
-                data-testid="single-name"
-                value={singleName}
-                onChange={(e) => {
-                  setSingleName(e.target.value)
-                  setSingleError(null)
-                }}
-                placeholder="اسم الطالب"
-                className="min-h-[44px] flex-1"
-              />
-              <Input
-                data-testid="single-phone"
-                value={singlePhone}
-                onChange={(e) => {
-                  setSinglePhone(e.target.value)
-                  setSingleError(null)
-                }}
-                placeholder="الموبايل (اختياري)"
-                inputMode="tel"
-                dir="ltr"
-                className="min-h-[44px] flex-1 sm:max-w-[190px]"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                data-testid="single-add"
-                onClick={handleSingleAdd}
-                className="min-h-[44px] font-bold"
-              >
-                <Plus className="w-4 h-4" />
-                ضيف
-              </Button>
-            </div>
-            {singleError ? <p className="text-sm text-destructive">{singleError}</p> : null}
-          </CardContent>
-        </Card>
-
-        {/* Already added in this demo session */}
-        {state.students.length > 0 ? (
-          <Card>
-            <CardContent className="p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-bold text-sm">طلابك دلوقتي ({state.students.length})</p>
-                <Button
-                  type="button"
-                  data-testid="go-progress"
-                  onClick={props.onNext}
-                  className="min-h-[44px] font-bold"
-                >
-                  روح لحلقتك
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-              </div>
-              <ul className="divide-y rounded-xl border">
-                {state.students.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm truncate">{s.name}</p>
-                      {s.phone ? (
-                        <p dir="ltr" className="text-xs text-muted-foreground text-end w-fit">
-                          {s.phone}
-                        </p>
-                      ) : null}
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`حذف ${s.name}`}
-                      onClick={() => props.onRemoveStudent(s.id)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={props.onBack}
-          className="mx-auto flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          رجوع للإعداد
         </button>
       </div>
     </section>
