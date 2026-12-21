@@ -133,4 +133,30 @@ describe('PhoneInput', () => {
     fireEvent.change(input, { target: { value: '1234567890' } })
     expect(screen.queryByText('الرقم قصير جداً')).not.toBeInTheDocument()
   })
+
+  it('switches to +966 for Saudi local 05 numbers and caps at 9 digits', () => {
+    const onChange = vi.fn()
+    render(<PhoneInput onChange={onChange} />)
+    const input = getInput()
+    fireEvent.change(input, { target: { value: '0512345678' } })
+    expect(input.value).toBe('512345678')
+    expect(onChange).toHaveBeenCalledWith('512345678')
+    expect(screen.getByText('+966')).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: '5123456789' } })
+    expect(input.value).toBe('512345678')
+  })
+
+  it('shows success icon for a complete 9-digit Saudi number', () => {
+    render(<PhoneInput />)
+    const input = getInput()
+    fireEvent.change(input, { target: { value: '512345678' } })
+    expect(document.querySelector('.text-success')).toBeInTheDocument()
+  })
+
+  it('strips +966 from initial value', () => {
+    render(<PhoneInput defaultValue="+966512345678" />)
+    const input = getInput()
+    expect(input.value).toBe('512345678')
+    expect(screen.getByText('+966')).toBeInTheDocument()
+  })
 })

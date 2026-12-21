@@ -51,6 +51,8 @@ const SIMULATED_CONTACTS: PickedContact[] = [
   { name: 'منى إبراهيم', phone: '01234567890' },
   { name: 'خالد محمود', phone: '01555512345' },
   { name: 'عمر عبد الرحمن', phone: '+20 111 234 5678' },
+  { name: 'عبدالعزيز الشمري', phone: '+966 55 123 4567' },
+  { name: 'نورة القحطاني', phone: '0559876543' },
   { name: 'فاطمة الزهراء', phone: '01012345678' }, // duplicate number
   { name: 'أستاذ محمود', phone: '' }, // saved without a number
   { name: '', phone: '01011112222' }, // saved without a name
@@ -84,10 +86,8 @@ function localNewId(): string {
 }
 
 function normalizePickedPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '')
-  if (!digits) return ''
-  const cleaned = digits.startsWith('00') ? `+${digits.slice(2)}` : raw
-  return formatPhoneNumber(cleaned)
+  if (!raw.replace(/\D/g, '')) return ''
+  return formatPhoneNumber(raw)
 }
 
 function buildContactReview(items: PickedContact[], existing: DemoStudent[]): ReviewItem[] {
@@ -115,7 +115,7 @@ function buildContactReview(items: PickedContact[], existing: DemoStudent[]): Re
           ok: false,
           needsName: false,
           locked: true,
-          reason: 'الرقم مش واضح',
+          reason: 'رقم مش مدعوم (مصر/السعودية)',
         }
       }
       if (seenPhones.has(formatted)) {
@@ -244,7 +244,7 @@ function parsePaste(
           name,
           phone: null,
           ok: false,
-          reason: 'رقم الموبايل مش واضح',
+          reason: 'رقم مش مدعوم (مصر/السعودية)',
         })
         return
       }
@@ -780,7 +780,7 @@ export function StudentsStep(props: {
                     className="min-h-[140px] text-base leading-8"
                   />
                   <p className="text-xs text-muted-foreground leading-5">
-                    الموبايل اختياري. أرقام مصرية بتتحوّل تلقائياً لـ +20، والسطور الفاضية أو الغلط بتتخطى.
+                    الموبايل اختياري. الأرقام المصرية والسعودية بتتحوّل تلقائياً لـ +20 / +966، والسطور الفاضية أو الغلط بتتخطى.
                   </p>
                 </div>
 

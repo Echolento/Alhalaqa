@@ -110,7 +110,7 @@ export function AddStudentDialog({ students }: AddStudentDialogProps) {
     const form = e.currentTarget
     const formData = new FormData(form)
     const name = formData.get('name') as string
-    const phone = phoneValue ? `+20${phoneValue}` : undefined
+    const phone = phoneValue || undefined
     // Billing (price/frequency/first-bill date) is NOT collected here — the
     // server applies the teacher defaults; edits live in the student profile.
     const result = await addStudent(name, { phone })

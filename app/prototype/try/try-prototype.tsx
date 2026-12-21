@@ -170,7 +170,7 @@ function parsePaste(
           name,
           phone: null,
           ok: false,
-          reason: 'رقم الموبايل مش واضح',
+          reason: 'رقم مش مدعوم (مصر/السعودية)',
         })
         return
       }
@@ -271,7 +271,9 @@ export function TryPrototype() {
     let phone: string | null = null
     if (phoneRaw.trim()) {
       const formatted = formatPhoneNumber(phoneRaw.replace(/\s+/g, ''))
-      if (!isValidPhoneNumber(formatted)) return { error: 'رقم الموبايل مش واضح' }
+      if (!isValidPhoneNumber(formatted)) {
+        return { error: 'رقم غير مدعوم — الأرقام المدعومة مصر (+20) والسعودية (+966)' }
+      }
       if (state.students.some((s) => s.phone === formatted)) {
         return { error: 'الرقم ده مضاف بالفعل' }
       }

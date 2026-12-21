@@ -1,3 +1,5 @@
+import { formatPhoneNumber } from './phone-utils'
+
 export interface PickedContact {
   name: string
   phone: string
@@ -70,10 +72,9 @@ export async function pickContacts(): Promise<PickedContact[]> {
 }
 
 export function normalizePhone(s: string): string {
-  const digits = s.replace(/\D/g, '')
-  if (digits.startsWith('00')) return digits.slice(2)
-  if (digits.startsWith('0')) return '20' + digits.slice(1)
-  return digits
+  // formatPhoneNumber handles Egyptian (+20) and Saudi (+966) local,
+  // international and 00-prefixed forms; strip the plus for dedupe keys.
+  return formatPhoneNumber(s).replace(/\D/g, '')
 }
 
 export function findDuplicates(

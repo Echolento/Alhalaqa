@@ -81,6 +81,12 @@ describe('normalizePhone', () => {
   it('handles empty string', () => {
     expect(normalizePhone('')).toBe('')
   })
+
+  it('normalizes Saudi local and international numbers to 966', () => {
+    expect(normalizePhone('0512345678')).toBe('966512345678')
+    expect(normalizePhone('+966 51 234 5678')).toBe('966512345678')
+    expect(normalizePhone('00966512345678')).toBe('966512345678')
+  })
 })
 
 describe('findDuplicates', () => {

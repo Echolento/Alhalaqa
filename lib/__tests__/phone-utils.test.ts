@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { formatPhoneNumber, isValidPhoneNumber } from '@/lib/phone-utils'
+import {
+  formatPhoneNumber,
+  getPhoneCountry,
+  isValidPhoneNumber,
+  splitPhone,
+} from '@/lib/phone-utils'
 
 describe('formatPhoneNumber', () => {
   it('formats 11-digit Egyptian number starting with 0', () => {
@@ -30,6 +35,27 @@ describe('formatPhoneNumber', () => {
   it('returns raw input for unrecognised format', () => {
     expect(formatPhoneNumber('123')).toBe('123')
   })
+
+  it('formats Saudi local 05 number', () => {
+    expect(formatPhoneNumber('0512345678')).toBe('+966512345678')
+  })
+
+  it('formats Saudi national 9-digit number', () => {
+    expect(formatPhoneNumber('512345678')).toBe('+966512345678')
+  })
+
+  it('formats Saudi number already in +966 format with spaces', () => {
+    expect(formatPhoneNumber('+966 51 234 5678')).toBe('+966512345678')
+  })
+
+  it('formats Saudi 00-prefixed and country-coded forms', () => {
+    expect(formatPhoneNumber('00966512345678')).toBe('+966512345678')
+    expect(formatPhoneNumber('966512345678')).toBe('+966512345678')
+  })
+
+  it('formats Egyptian 00-prefixed form', () => {
+    expect(formatPhoneNumber('00201012345678')).toBe('+201012345678')
+  })
 })
 
 describe('isValidPhoneNumber', () => {
@@ -56,5 +82,37 @@ describe('isValidPhoneNumber', () => {
 
   it('rejects empty string', () => {
     expect(isValidPhoneNumber('')).toBe(false)
+  })
+
+  it('accepts valid Saudi +966 mobile numbers', () => {
+    expect(isValidPhoneNumber('+966512345678')).toBe(true)
+  })
+
+  it('rejects Saudi non-mobile or wrong-length numbers', () => {
+    expect(isValidPhoneNumber('+966112345678')).toBe(false)
+    expect(isValidPhoneNumber('+96651234567')).toBe(false)
+    expect(isValidPhoneNumber('+9665123456789')).toBe(false)
+  })
+
+  it('rejects other countries', () => {
+    expect(isValidPhoneNumber('+971501234567')).toBe(false)
+  })
+})
+
+describe('getPhoneCountry', () => {
+  it('detects Egypt and Saudi Arabia', () => {
+    expect(getPhoneCountry('+201012345678')).toBe('EG')
+    expect(getPhoneCountry('+966512345678')).toBe('SA')
+    expect(getPhoneCountry('+971501234567')).toBeNull()
+    expect(getPhoneCountry(null)).toBeNull()
+  })
+})
+
+describe('splitPhone', () => {
+  it('strips the country code for both markets', () => {
+    expect(splitPhone('+201012345678')).toEqual({ country: 'EG', national: '1012345678' })
+    expect(splitPhone('+966512345678')).toEqual({ country: 'SA', national: '512345678' })
+    expect(splitPhone('0512345678')).toEqual({ country: 'SA', national: '512345678' })
+    expect(splitPhone('')).toEqual({ country: null, national: '' })
   })
 })

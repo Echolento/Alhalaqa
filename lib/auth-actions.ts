@@ -286,7 +286,7 @@ export async function updateUserProfile(formData: FormData) {
   const phone = rawPhone ? formatPhoneNumber(rawPhone) : null
 
   if (phone && !isValidPhoneNumber(phone)) {
-    return { error: 'يرجى إدخال رقم هاتف هاتف مصري صحيح (مثال: +2001012345678)' }
+    return { error: 'يرجى إدخال رقم هاتف مصري أو سعودي صحيح (مثال: 01012345678 أو 0512345678)' }
   }
 
   // Service write scoped to the caller's own row (#25: no anon-key writes).

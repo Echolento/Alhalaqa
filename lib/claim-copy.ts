@@ -55,11 +55,12 @@ export const CLAIM_COPY = {
   claimPhoneCorrectButton: 'الرقم صحيح',
   claimPhoneEditButton: 'تعديل الرقم',
   claimPhoneInputLabel: 'رقم الهاتف',
-  claimPhonePlaceholder: '01xxxxxxxxx',
+  claimPhonePlaceholder: '01xxxxxxxxx أو 05xxxxxxxx',
   claimPhoneSaveButton: 'حفظ الرقم',
   claimPhoneSaving: 'جاري الحفظ…',
   claimPhoneSaved: 'تم حفظ الرقم',
-  claimPhoneInvalid: 'يرجى إدخال رقم هاتف مصري صحيح (مثال: 01012345678).',
+  claimPhoneInvalid:
+    'يرجى إدخال رقم هاتف مصري أو سعودي صحيح (مثال: 01012345678 أو 0512345678).',
   claimPhoneSaveFail: 'تعذر حفظ الرقم — حاول مرة أخرى.',
 
   // ——— Install coach (A2: claim-success → installed PWA) ———
@@ -95,9 +96,10 @@ export const CLAIM_COPY = {
   phoneClaimTitle: 'متابعة الرسوم',
   phoneClaimDescription: 'أدخل رقم الموبايل المسجّل عند المعلم — هنعرض الطلاب المرتبطين بيه.',
   phoneClaimLabel: 'رقم الموبايل',
-  phoneClaimPlaceholder: '01xxxxxxxxx',
+  phoneClaimPlaceholder: '1xxxxxxxxx أو 5xxxxxxxx',
   phoneClaimContinue: 'متابعة',
-  phoneClaimInvalidPhone: 'يرجى إدخال رقم هاتف مصري صحيح (مثال: 01012345678).',
+  phoneClaimInvalidPhone:
+    'يرجى إدخال رقم هاتف مصري أو سعودي صحيح (مثال: 01012345678 أو 0512345678).',
   phoneClaimLookupFail: 'تعذر البحث — حاول مرة أخرى.',
   phoneClaimFail: 'تعذر إتمام الربط — حاول مرة أخرى.',
   phoneClaimEmptyTitle: 'مفيش حاجة مربوطة بالرقم ده',

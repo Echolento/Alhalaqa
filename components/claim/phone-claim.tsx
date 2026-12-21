@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
 import { claimWithTeacherCode, unlinkStudent } from '@/lib/claim-actions'
-import { formatPhoneNumber, isValidPhoneNumber } from '@/lib/phone-utils'
+import { formatPhoneNumber, isValidPhoneNumber, splitPhone } from '@/lib/phone-utils'
 import { formatJoinCode, isValidJoinCodeFormat, normalizeJoinCode } from '@/lib/join-codes'
 import { PhoneInput } from '@/components/auth/phone-input'
 import { CLAIM_COPY } from '@/lib/claim-copy'
@@ -38,10 +38,10 @@ export function PhoneClaim(props: {
 }) {
   const [liveSession, setLiveSession] = useState<PhoneClaimSession>(null)
   const [sessionChecked, setSessionChecked] = useState(props.session !== undefined)
-  // PhoneInput speaks national digits (no +20, no leading 0): normalize any
-  // seeded value (OTP ?phone= leg may carry full E.164) through the same rule.
+  // PhoneInput speaks national digits (no country code, no leading 0):
+  // normalize any seeded value (OTP ?phone= leg may carry full E.164).
   const [phone, setPhone] = useState(() =>
-    props.initialPhone ? formatPhoneNumber(props.initialPhone).replace(/^\+20/, '') : '',
+    props.initialPhone ? splitPhone(formatPhoneNumber(props.initialPhone)).national : '',
   )
   const [submittedPhone, setSubmittedPhone] = useState<string | null>(null)
   const [code, setCode] = useState('')
@@ -78,7 +78,7 @@ export function PhoneClaim(props: {
     if (!props.initialPhone) return
     const normalized = formatPhoneNumber(props.initialPhone)
     if (isValidPhoneNumber(normalized)) {
-      setSubmittedPhone(normalized.replace(/^\+20/, ''))
+      setSubmittedPhone(splitPhone(normalized).national)
       setPhoneError(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
