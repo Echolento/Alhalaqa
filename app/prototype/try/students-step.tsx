@@ -12,11 +12,13 @@ import {
   ArrowLeft,
   ChevronDown,
   Contact,
+  ExternalLink,
   Plus,
   Trash2,
 } from 'lucide-react'
 import type { DemoState, DemoStudent } from './try-prototype'
 import { ClaimBanner } from './claim-banner'
+import { chromeIntentUrl, type DeviceEnv } from './device'
 import { firstBillDate } from '@/lib/billing-next'
 import { formatPhoneNumber, isValidPhoneNumber } from '@/lib/phone-utils'
 import {
@@ -268,6 +270,7 @@ function parsePaste(
 }
 
 export function StudentsStep(props: {
+  env: DeviceEnv | null
   state: DemoState
   price: number
   patch: (p: Partial<DemoState>) => void
@@ -277,7 +280,9 @@ export function StudentsStep(props: {
   onBack: () => void
   onNext: () => void
 }) {
-  const { state } = props
+  const { state, env } = props
+  const inAppAndroid = !!(env?.inApp && env.isAndroid)
+  const isIOS = !!env?.isIOS
 
   // Contacts import state
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -286,14 +291,25 @@ export function StudentsStep(props: {
   )
   const [review, setReview] = useState<ReviewItem[] | null>(null)
   const [pickerError, setPickerError] = useState<string | null>(null)
+  const [chromeUrl, setChromeUrl] = useState<string | null>(null)
+  // Paste fallback state
+  const [pasteOpen, setPasteOpen] = useState(false)
+
+  useEffect(() => {
+    if (env?.isAndroid) {
+      setChromeUrl(chromeIntentUrl(window.location.href))
+    }
+    // Manual entry / paste is the primary path where contacts cannot work.
+    if (env && (env.isIOS || (env.inApp && env.isAndroid))) {
+      setPasteOpen(true)
+    }
+  }, [env])
 
   // Single add state
   const [singleName, setSingleName] = useState('')
   const [singlePhone, setSinglePhone] = useState('')
   const [singleError, setSingleError] = useState<string | null>(null)
 
-  // Paste fallback state
-  const [pasteOpen, setPasteOpen] = useState(false)
   const [raw, setRaw] = useState('')
   const preview = useMemo(() => parsePaste(raw, state.students), [raw, state.students])
   const validRows = preview.rows.filter((r) => r.ok)
@@ -307,6 +323,12 @@ export function StudentsStep(props: {
 
   async function handlePickContacts() {
     if (!isContactPickerAvailable()) {
+      if (env?.isAndroid) {
+        // Real Android browser without the API (Samsung Internet etc.): only
+        // Chrome can open the native picker — no simulation on a device.
+        setPickerError('استيراد جهات الاتصال بيشتغل في Chrome على الأندرويد.')
+        return
+      }
       // Desktop / headless: run the prototype simulation so the flow is testable.
       setSimSelected(SIMULATED_CONTACTS.map(() => true))
       setSheetOpen(true)
@@ -510,52 +532,110 @@ export function StudentsStep(props: {
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight">ضيف طلابك</h1>
           <p className="text-sm text-muted-foreground leading-6">
-            أغلب المعلمين أسماء طلابهم محفوظة على الموبايل — استوردهم من جهات الاتصال.
+            {inAppAndroid
+              ? 'افتح الرابط في Chrome للاستيراد من جهات الاتصال — أو ضيفهم من هنا بالاسم أو القائمة.'
+              : isIOS
+                ? 'ضيف طلابك بالاسم أو الصق قائمة — الاستيراد المباشر من جهات الاتصال متاح على أندرويد.'
+                : 'أغلب المعلمين أسماء طلابهم محفوظة على الموبايل — استوردهم من جهات الاتصال.'}
           </p>
         </div>
 
         {/* Primary path: phone contacts */}
-        <Card>
-          <CardContent className="p-5 space-y-4">
-            <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+        {isIOS ? (
+          <Card>
+            <CardContent className="p-5">
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                  <Contact className="w-5 h-5" />
+                </span>
+                <div className="space-y-0.5">
+                  <p className="font-bold">استيراد جهات الاتصال على الآيفون</p>
+                  <p className="text-sm text-muted-foreground leading-6">
+                    الاستيراد المباشر من جهات الاتصال متاح على أندرويد (Chrome) بس. هنا ضيف
+                    الطالب بالاسم أو الصق قائمة جاهزة — الاتنين شغالين تحت.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : inAppAndroid ? (
+          <Card>
+            <CardContent className="p-5 space-y-4">
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                  <Contact className="w-5 h-5" />
+                </span>
+                <div className="space-y-0.5">
+                  <p className="font-bold">استورد من جهات الاتصال</p>
+                  <p className="text-sm text-muted-foreground leading-6">
+                    إحنا جوّه متصفح واتساب، ومش بنقدر نوصل لجهات الاتصال من هنا. افتح الرابط
+                    في Chrome واستوردهم كلهم مرة واحدة — أو كمّل من هنا بالاسم أو القائمة.
+                  </p>
+                </div>
+              </div>
+              {chromeUrl ? (
+                <Button asChild className="w-full min-h-[48px] font-bold text-base">
+                  <a href={chromeUrl} data-testid="open-chrome">
+                    افتح في Chrome
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                </Button>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="p-5 space-y-4">
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                  <Contact className="w-5 h-5" />
+                </span>
+                <div className="space-y-0.5">
+                  <p className="font-bold">استورد من جهات الاتصال</p>
+                  <p className="text-sm text-muted-foreground leading-6">
+                    الاسم والرقم زي ما هم محفوظين على موبايلك — اختار كذا طالب مرة واحدة.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                data-testid="pick-contacts"
+                onClick={handlePickContacts}
+                className="w-full min-h-[48px] font-bold text-base"
+              >
                 <Contact className="w-5 h-5" />
-              </span>
-              <div className="space-y-0.5">
-                <p className="font-bold">استورد من جهات الاتصال</p>
-                <p className="text-sm text-muted-foreground leading-6">
-                  الاسم والرقم زي ما هم محفوظين على موبايلك — اختار كذا طالب مرة واحدة.
-                </p>
-              </div>
-            </div>
+                اختار من جهات الاتصال
+              </Button>
 
-            <Button
-              type="button"
-              data-testid="pick-contacts"
-              onClick={handlePickContacts}
-              className="w-full min-h-[48px] font-bold text-base"
-            >
-              <Contact className="w-5 h-5" />
-              اختار من جهات الاتصال
-            </Button>
-
-            {pickerError ? (
-              <div className="rounded-lg border border-dashed p-3 text-xs leading-5 text-muted-foreground space-y-2">
-                <p>{pickerError}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSimSelected(SIMULATED_CONTACTS.map(() => true))
-                    setSheetOpen(true)
-                  }}
-                  className="font-bold text-primary underline underline-offset-2 rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  جرّب المحاكاة بدلها
-                </button>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
+              {pickerError ? (
+                <div className="rounded-lg border border-dashed p-3 text-xs leading-5 text-muted-foreground space-y-2">
+                  <p>{pickerError}</p>
+                  {chromeUrl ? (
+                    <a
+                      href={chromeUrl}
+                      className="inline-flex items-center gap-1 font-bold text-primary underline underline-offset-2 rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                      افتح في Chrome
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSimSelected(SIMULATED_CONTACTS.map(() => true))
+                        setSheetOpen(true)
+                      }}
+                      className="font-bold text-primary underline underline-offset-2 rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                      جرّب المحاكاة بدلها
+                    </button>
+                  )}
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Review before saving (picked contacts) */}
         {review ? (

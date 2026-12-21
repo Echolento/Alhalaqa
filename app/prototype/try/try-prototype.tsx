@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   Clock,
+  ExternalLink,
   Lock,
   Plus,
   RotateCcw,
@@ -32,6 +33,7 @@ import {
 } from 'lucide-react'
 import { StudentsStep } from './students-step'
 import { ClaimBanner } from './claim-banner'
+import { chromeIntentUrl, detectDeviceEnv, type DeviceEnv } from './device'
 import { billingState } from '@/lib/billing-state'
 import { firstBillDate, formatDueDateAr } from '@/lib/billing-next'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
@@ -197,6 +199,12 @@ function parsePaste(
 export function TryPrototype() {
   const [state, setState] = useState<DemoState | null>(null)
   const [claimOpen, setClaimOpen] = useState(false)
+  const [env, setEnv] = useState<DeviceEnv | null>(null)
+
+  // Detect after mount (server render has no navigator).
+  useEffect(() => {
+    setEnv(detectDeviceEnv())
+  }, [])
 
   // Load from sessionStorage after mount (SSR-safe).
   useEffect(() => {
@@ -406,7 +414,9 @@ export function TryPrototype() {
       </header>
 
       <main className="flex-1">
-        {state.step === 'entry' && <EntryStep onStart={() => patch({ step: 'setup' })} />}
+        {state.step === 'entry' && (
+          <EntryStep env={env} onStart={() => patch({ step: 'setup' })} />
+        )}
 
         {state.step === 'setup' && (
           <SetupStep
@@ -421,6 +431,7 @@ export function TryPrototype() {
 
         {state.step === 'students' && (
           <StudentsStep
+            env={env}
             state={state}
             price={price}
             patch={patch}
@@ -540,7 +551,22 @@ function StepChip(props: {
 
 // ---------- Step 1: Entry ----------
 
-function EntryStep(props: { onStart: () => void }) {
+function EntryStep(props: { env: DeviceEnv | null; onStart: () => void }) {
+  const { env } = props
+  const [proceed, setProceed] = useState(false)
+  const [chromeUrl, setChromeUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (env?.inApp && env.isAndroid) {
+      setChromeUrl(chromeIntentUrl(window.location.href))
+    }
+  }, [env])
+
+  // Android in-app browser (WhatsApp/Instagram/…) is where shared links land,
+  // and it cannot open the contacts picker. Route to Chrome BEFORE any data is
+  // typed, otherwise the session stays stuck in the WebView.
+  const needsChrome = !!(env?.inApp && env.isAndroid) && !proceed
+
   return (
     <section className="container mx-auto px-6 py-14 md:py-24">
       <div className="max-w-2xl mx-auto text-center space-y-6">
@@ -551,21 +577,55 @@ function EntryStep(props: { onStart: () => void }) {
           استورد طلابك من جهات الاتصال على موبايلك، وشوف مستحقاتك بالأرقام الحقيقية —
           قبل ما تعمل حساب. كل اللي تضيفه هنا ينتقل معاك لما تسجّل.
         </p>
-        <div className="pt-2">
-          <Button size="lg" className="text-lg px-8 min-h-[52px]" onClick={props.onStart}>
-            جرّب بحلقتي
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          عندك حساب بالفعل؟{' '}
-          <Link
-            href="/auth/login"
-            className="text-primary hover:underline font-bold rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            تسجيل الدخول
-          </Link>
-        </p>
+
+        {needsChrome ? (
+          <div className="max-w-md mx-auto rounded-lg border bg-card p-5 text-start space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-lg font-extrabold text-balance">فتحت الرابط من واتساب؟</h2>
+              <p className="text-sm text-muted-foreground leading-6 text-pretty">
+                استيراد جهات الاتصال بيشتغل جوّه Chrome بس. افتح نفس الرابط في Chrome
+                بضغطة واحدة، وهتلاقي طلابك بالاسم والرقم جاهزين.
+              </p>
+            </div>
+            {chromeUrl ? (
+              <Button asChild className="w-full min-h-[48px] text-base font-extrabold">
+                <a href={chromeUrl}>
+                  افتح في Chrome
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              </Button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                setProceed(true)
+                props.onStart()
+              }}
+              className="mx-auto block rounded-md px-2 py-1 text-xs font-bold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              كمّل من هنا بدون استيراد جهات الاتصال
+            </button>
+          </div>
+        ) : (
+          <div className="pt-2">
+            <Button size="lg" className="text-lg px-8 min-h-[52px]" onClick={props.onStart}>
+              جرّب بحلقتي
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+          </div>
+        )}
+
+        {!needsChrome ? (
+          <p className="text-sm text-muted-foreground">
+            عندك حساب بالفعل؟{' '}
+            <Link
+              href="/auth/login"
+              className="text-primary hover:underline font-bold rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              تسجيل الدخول
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       <p className="max-w-2xl mx-auto mt-16 text-center text-sm text-muted-foreground">
