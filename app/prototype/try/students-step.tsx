@@ -521,27 +521,7 @@ export function StudentsStep(props: {
     )
   }
 
-  return (
-    <section className="container mx-auto px-4 md:px-6 py-8 md:py-12">
-      <div className="max-w-2xl mx-auto space-y-5">
-        <ClaimBanner
-          onOpenClaim={props.onOpenClaim}
-          text="الطلاب اللي ضفتهم هيتنقلوا زي ما هم — التجربة دلوقتي على الجهاز ده بس."
-        />
-
-        <div className="space-y-1">
-          <h1 className="text-2xl font-extrabold tracking-tight">ضيف طلابك</h1>
-          <p className="text-sm text-muted-foreground leading-6">
-            {inAppAndroid
-              ? 'افتح الرابط في Chrome للاستيراد من جهات الاتصال — أو ضيفهم من هنا بالاسم أو القائمة.'
-              : isIOS
-                ? 'ضيف طلابك بالاسم أو الصق قائمة — الاستيراد المباشر من جهات الاتصال متاح على أندرويد.'
-                : 'أغلب المعلمين أسماء طلابهم محفوظة على الموبايل — استوردهم من جهات الاتصال.'}
-          </p>
-        </div>
-
-        {/* Primary path: phone contacts */}
-        {isIOS ? (
+  const contactsImportCard = isIOS ? (
           <Card>
             <CardContent className="p-5">
               <div className="flex items-start gap-3">
@@ -635,7 +615,28 @@ export function StudentsStep(props: {
               ) : null}
             </CardContent>
           </Card>
-        )}
+        )
+
+  return (
+    <section className="container mx-auto px-4 md:px-6 py-8 md:py-12">
+      <div className="max-w-2xl mx-auto space-y-5">
+        <ClaimBanner
+          onOpenClaim={props.onOpenClaim}
+          text="الطلاب اللي ضفتهم هيتنقلوا زي ما هم — التجربة دلوقتي على الجهاز ده بس."
+        />
+
+        <div className="space-y-1">
+          <h1 className="text-2xl font-extrabold tracking-tight">ضيف طلابك</h1>
+          <p className="text-sm text-muted-foreground leading-6">
+            {inAppAndroid
+              ? 'افتح الرابط في Chrome للاستيراد من جهات الاتصال — أو ضيفهم من هنا بالاسم أو القائمة.'
+              : isIOS
+                ? 'ضيف طلابك بالاسم أو الصق قائمة — الاستيراد المباشر من جهات الاتصال متاح على أندرويد.'
+                : 'أغلب المعلمين أسماء طلابهم محفوظة على الموبايل — استوردهم من جهات الاتصال.'}
+          </p>
+        </div>
+
+        {!review ? contactsImportCard : null}
 
         {/* Review before saving (picked contacts) */}
         {review ? (
@@ -658,6 +659,21 @@ export function StudentsStep(props: {
                 </div>
               </div>
 
+              <Button
+                type="button"
+                data-testid="save-contacts"
+                onClick={saveContacts}
+                disabled={chosenCount === 0}
+                className="w-full min-h-[44px] font-bold"
+              >
+                <Plus className="w-4 h-4" />
+                {chosenCount > 0
+                  ? `احفظ ${chosenCount} طالب وروح لحلقتك`
+                  : needNameCount > 0
+                    ? 'كمّل أسماء الطلاب الأول'
+                    : 'اختار طالب واحد على الأقل'}
+              </Button>
+
               {issueRows.length > 0 ? (
                 <div className="space-y-1.5">
                   <p className="text-xs font-bold text-amber-800">
@@ -679,24 +695,12 @@ export function StudentsStep(props: {
                   </ul>
                 </div>
               ) : null}
-
-              <Button
-                type="button"
-                data-testid="save-contacts"
-                onClick={saveContacts}
-                disabled={chosenCount === 0}
-                className="w-full min-h-[44px] font-bold"
-              >
-                <Plus className="w-4 h-4" />
-                {chosenCount > 0
-                  ? `احفظ ${chosenCount} طالب وروح لحلقتك`
-                  : needNameCount > 0
-                    ? 'كمّل أسماء الطلاب الأول'
-                    : 'اختار طالب واحد على الأقل'}
-              </Button>
             </CardContent>
           </Card>
         ) : null}
+
+        {/* Contact import sits under the review once there is a batch to revise */}
+        {review ? contactsImportCard : null}
 
         {/* Single add — stays available */}
         <Card>

@@ -18,7 +18,7 @@
 //     be exercised on monthly defaults (real dashboard hides that button there).
 //   - Claim button is a stub; nothing is created.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -201,10 +201,37 @@ export function TryPrototype() {
   const [state, setState] = useState<DemoState | null>(null)
   const [claimOpen, setClaimOpen] = useState(false)
   const [env, setEnv] = useState<DeviceEnv | null>(null)
+  const [headerHidden, setHeaderHidden] = useState(false)
+  const lastScrollY = useRef(0)
 
   // Detect after mount (server render has no navigator).
   useEffect(() => {
     setEnv(detectDeviceEnv())
+  }, [])
+
+  // Header hides on scroll down, returns on scroll up (rAF-throttled, small
+  // threshold so trackpad jitter doesn't flicker it).
+  useEffect(() => {
+    lastScrollY.current = window.scrollY
+    let ticking = false
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(() => {
+        const y = window.scrollY
+        const delta = y - lastScrollY.current
+        if (y <= 72) {
+          setHeaderHidden(false)
+          lastScrollY.current = y
+        } else if (Math.abs(delta) > 6) {
+          setHeaderHidden(delta > 0)
+          lastScrollY.current = y
+        }
+        ticking = false
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   // Load from sessionStorage after mount (SSR-safe).
@@ -350,7 +377,12 @@ export function TryPrototype() {
       </div>
 
       {/* Header — on mobile the step nav drops to its own row */}
-      <header className="border-b border-border bg-background sticky top-0 z-40">
+      <header
+        className={cn(
+          'border-b border-border bg-background sticky top-0 z-40 transition-transform duration-200 ease-out motion-reduce:transition-none',
+          headerHidden && '-translate-y-full',
+        )}
+      >
         <div className="container mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <Link
             href="/"
