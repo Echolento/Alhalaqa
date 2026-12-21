@@ -2,6 +2,8 @@
 
 // PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
 // Full try-before-signup flow in one self-contained client file.
+// - Entry point is the app's real homepage (/): its "جرّب بحلقتي" CTA opens
+//   this route, which starts at the mini setup step.
 // - State: sessionStorage only, no Supabase, no auth, no server actions.
 // - Billing: imports the real lib/billing-state.ts (parity by construction).
 // - Students: phone contacts import is the primary path (see students-step.tsx);
@@ -24,7 +26,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   Clock,
-  ExternalLink,
   Lock,
   Plus,
   RotateCcw,
@@ -33,7 +34,7 @@ import {
 } from 'lucide-react'
 import { StudentsStep } from './students-step'
 import { ClaimBanner } from './claim-banner'
-import { chromeIntentUrl, detectDeviceEnv, type DeviceEnv } from './device'
+import { detectDeviceEnv, type DeviceEnv } from './device'
 import { billingState } from '@/lib/billing-state'
 import { firstBillDate, formatDueDateAr } from '@/lib/billing-next'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
@@ -64,7 +65,7 @@ import { cn } from '@/lib/utils'
 const STORAGE_KEY = 'alhalaqa:prototype:try:v1'
 const EXPIRY_DAYS = 14
 
-export type Step = 'entry' | 'setup' | 'students' | 'progress'
+export type Step = 'setup' | 'students' | 'progress'
 
 export type DemoStudent = {
   id: string
@@ -93,7 +94,7 @@ export type DemoState = {
 
 function initialState(): DemoState {
   return {
-    step: 'entry',
+    step: 'setup',
     frequency: 'monthly',
     weekday: null,
     priceInput: '',
@@ -213,7 +214,10 @@ export function TryPrototype() {
       if (raw) {
         const parsed = JSON.parse(raw) as { __prototype?: string; state?: DemoState }
         if (parsed?.__prototype === 'try-v1' && parsed.state) {
-          setState({ ...initialState(), ...parsed.state })
+          const restored = { ...initialState(), ...parsed.state }
+          // Older runs saved an 'entry' step; the homepage is the entry now.
+          if ((restored.step as string) === 'entry') restored.step = 'setup'
+          setState(restored)
           return
         }
       }
@@ -333,7 +337,6 @@ export function TryPrototype() {
     })
   }
 
-  const canGoSetup = state.step !== 'entry'
   const canGoStudents = setupValid
   const canGoProgress = setupValid
 
@@ -357,74 +360,59 @@ export function TryPrototype() {
             <span className="font-extrabold text-lg">الحلقة</span>
           </Link>
 
-          {state.step !== 'entry' ? (
-            <nav
-              className="order-3 w-full justify-center flex items-center gap-1 text-xs md:text-sm sm:order-2 sm:w-auto"
-              aria-label="خطوات التجربة"
-            >
-              <StepChip
-                n={1}
-                label="الإعداد"
-                active={state.step === 'setup'}
-                done={canGoSetup && state.step !== 'setup'}
-                disabled={!canGoSetup}
-                onClick={() => canGoSetup && patch({ step: 'setup' })}
-              />
-              <ChevronLeft className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
-              <StepChip
-                n={2}
-                label="الطلاب"
-                active={state.step === 'students'}
-                done={canGoStudents && state.step === 'progress'}
-                disabled={!canGoStudents}
-                onClick={() => canGoStudents && patch({ step: 'students' })}
-              />
-              <ChevronLeft className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
-              <StepChip
-                n={3}
-                label="الحلقة"
-                active={state.step === 'progress'}
-                done={false}
-                disabled={!canGoProgress}
-                onClick={() => canGoProgress && patch({ step: 'progress' })}
-              />
-            </nav>
-          ) : (
-            <div className="order-2">
-              <Button asChild>
-                <Link href="/auth/signup">إنشاء حساب</Link>
-              </Button>
-            </div>
-          )}
+          <nav
+            className="order-3 w-full justify-center flex items-center gap-1 text-xs md:text-sm sm:order-2 sm:w-auto"
+            aria-label="خطوات التجربة"
+          >
+            <StepChip
+              n={1}
+              label="الإعداد"
+              active={state.step === 'setup'}
+              done={state.step !== 'setup'}
+              disabled={false}
+              onClick={() => patch({ step: 'setup' })}
+            />
+            <ChevronLeft className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
+            <StepChip
+              n={2}
+              label="الطلاب"
+              active={state.step === 'students'}
+              done={state.step === 'progress'}
+              disabled={!canGoStudents}
+              onClick={() => canGoStudents && patch({ step: 'students' })}
+            />
+            <ChevronLeft className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
+            <StepChip
+              n={3}
+              label="الحلقة"
+              active={state.step === 'progress'}
+              done={false}
+              disabled={!canGoProgress}
+              onClick={() => canGoProgress && patch({ step: 'progress' })}
+            />
+          </nav>
 
-          {state.step !== 'entry' ? (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                if (window.confirm('تبدأ من الأول؟ كل اللي في التجربة هيتمسح.')) restart()
-              }}
-              className="order-2 sm:order-3 min-h-[44px] px-2 sm:px-3 text-muted-foreground shrink-0"
-              aria-label="ابدأ من جديد"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span className="hidden sm:inline">ابدأ من جديد</span>
-            </Button>
-          ) : null}
+          <Button
+            variant="ghost"
+            onClick={() => {
+              if (window.confirm('تبدأ من الأول؟ كل اللي في التجربة هيتمسح.')) restart()
+            }}
+            className="order-2 sm:order-3 min-h-[44px] px-2 sm:px-3 text-muted-foreground shrink-0"
+            aria-label="ابدأ من جديد"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span className="hidden sm:inline">ابدأ من جديد</span>
+          </Button>
         </div>
       </header>
 
       <main className="flex-1">
-        {state.step === 'entry' && (
-          <EntryStep env={env} onStart={() => patch({ step: 'setup' })} />
-        )}
-
         {state.step === 'setup' && (
           <SetupStep
             state={state}
             patch={patch}
             price={price}
             setupValid={setupValid}
-            onBack={() => patch({ step: 'entry' })}
             onNext={() => patch({ step: 'students' })}
           />
         )}
@@ -549,92 +537,6 @@ function StepChip(props: {
   )
 }
 
-// ---------- Step 1: Entry ----------
-
-function EntryStep(props: { env: DeviceEnv | null; onStart: () => void }) {
-  const { env } = props
-  const [proceed, setProceed] = useState(false)
-  const [chromeUrl, setChromeUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (env?.inApp && env.isAndroid) {
-      setChromeUrl(chromeIntentUrl(window.location.href))
-    }
-  }, [env])
-
-  // Android in-app browser (WhatsApp/Instagram/…) is where shared links land,
-  // and it cannot open the contacts picker. Route to Chrome BEFORE any data is
-  // typed, otherwise the session stays stuck in the WebView.
-  const needsChrome = !!(env?.inApp && env.isAndroid) && !proceed
-
-  return (
-    <section className="container mx-auto px-6 py-14 md:py-24">
-      <div className="max-w-2xl mx-auto text-center space-y-6">
-        <h1 className="text-4xl md:text-5xl font-bold leading-tight text-balance">
-          جرّب الحلقة <span className="text-primary">بطلابك الحقيقيين</span>
-        </h1>
-        <p className="text-lg text-muted-foreground max-w-xl mx-auto leading-8 text-pretty">
-          استورد طلابك من جهات الاتصال على موبايلك، وشوف مستحقاتك بالأرقام الحقيقية —
-          قبل ما تعمل حساب. كل اللي تضيفه هنا ينتقل معاك لما تسجّل.
-        </p>
-
-        {needsChrome ? (
-          <div className="max-w-md mx-auto rounded-lg border bg-card p-5 text-start space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-lg font-extrabold text-balance">فتحت الرابط من واتساب؟</h2>
-              <p className="text-sm text-muted-foreground leading-6 text-pretty">
-                استيراد جهات الاتصال بيشتغل جوّه Chrome بس. افتح نفس الرابط في Chrome
-                بضغطة واحدة، وهتلاقي طلابك بالاسم والرقم جاهزين.
-              </p>
-            </div>
-            {chromeUrl ? (
-              <Button asChild className="w-full min-h-[48px] text-base font-extrabold">
-                <a href={chromeUrl}>
-                  افتح في Chrome
-                  <ExternalLink className="w-4 h-4" />
-                </a>
-              </Button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                setProceed(true)
-                props.onStart()
-              }}
-              className="mx-auto block rounded-md px-2 py-1 text-xs font-bold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              كمّل من هنا بدون استيراد جهات الاتصال
-            </button>
-          </div>
-        ) : (
-          <div className="pt-2">
-            <Button size="lg" className="text-lg px-8 min-h-[52px]" onClick={props.onStart}>
-              جرّب بحلقتي
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </div>
-        )}
-
-        {!needsChrome ? (
-          <p className="text-sm text-muted-foreground">
-            عندك حساب بالفعل؟{' '}
-            <Link
-              href="/auth/login"
-              className="text-primary hover:underline font-bold rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              تسجيل الدخول
-            </Link>
-          </p>
-        ) : null}
-      </div>
-
-      <p className="max-w-2xl mx-auto mt-16 text-center text-sm text-muted-foreground">
-        بدون تسجيل · أرقام حقيقية بنفس قواعد التطبيق · بياناتك لوحدك
-      </p>
-    </section>
-  )
-}
-
 // ---------- Step 2: Mini setup ----------
 
 function SetupStep(props: {
@@ -642,7 +544,6 @@ function SetupStep(props: {
   patch: (p: Partial<DemoState>) => void
   price: number
   setupValid: boolean
-  onBack: () => void
   onNext: () => void
 }) {
   const { state, patch } = props
@@ -758,13 +659,12 @@ function SetupStep(props: {
           </CardContent>
         </Card>
 
-        <button
-          type="button"
-          onClick={props.onBack}
-          className="mx-auto flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        <Link
+          href="/"
+          className="mx-auto flex w-fit items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-          رجوع
-        </button>
+          رجوع للرئيسية
+        </Link>
       </div>
     </section>
   )
