@@ -10,11 +10,8 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TryCtaLink } from '@/components/prototype/try-cta'
+import { isTryPrototypeEnabled } from '@/lib/prototype/enabled'
 import styles from './page.module.css'
-
-// The try-before-signup prototype only exists in dev; keep the landing CTA
-// hidden in production builds so a stray merge can never 404.
-const showTry = process.env.NODE_ENV !== 'production'
 
 const HIGHLIGHTS = [
   {
@@ -42,6 +39,8 @@ const PREVIEW_ROWS = [
 ] as const
 
 export default function HomePage() {
+  const showTry = isTryPrototypeEnabled()
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}

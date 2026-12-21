@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   formatPhoneNumber,
-  getPhoneCountry,
   isValidPhoneNumber,
-  splitPhone,
+  toNationalDigits,
 } from '@/lib/phone-utils'
 
 describe('formatPhoneNumber', () => {
@@ -99,20 +98,12 @@ describe('isValidPhoneNumber', () => {
   })
 })
 
-describe('getPhoneCountry', () => {
-  it('detects Egypt and Saudi Arabia', () => {
-    expect(getPhoneCountry('+201012345678')).toBe('EG')
-    expect(getPhoneCountry('+966512345678')).toBe('SA')
-    expect(getPhoneCountry('+971501234567')).toBeNull()
-    expect(getPhoneCountry(null)).toBeNull()
-  })
-})
-
-describe('splitPhone', () => {
+describe('toNationalDigits', () => {
   it('strips the country code for both markets', () => {
-    expect(splitPhone('+201012345678')).toEqual({ country: 'EG', national: '1012345678' })
-    expect(splitPhone('+966512345678')).toEqual({ country: 'SA', national: '512345678' })
-    expect(splitPhone('0512345678')).toEqual({ country: 'SA', national: '512345678' })
-    expect(splitPhone('')).toEqual({ country: null, national: '' })
+    expect(toNationalDigits('+201012345678')).toBe('1012345678')
+    expect(toNationalDigits('+966512345678')).toBe('512345678')
+    expect(toNationalDigits('0512345678')).toBe('512345678')
+    expect(toNationalDigits('')).toBe('')
+    expect(toNationalDigits(null)).toBe('')
   })
 })

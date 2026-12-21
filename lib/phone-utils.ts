@@ -70,32 +70,16 @@ export function isValidPhoneNumber(phone: string | null | undefined): boolean {
   return /^\+(20\d{10}|9665\d{8})$/.test(phone)
 }
 
-/** Country of a formatted E.164 number, or null when it is neither EG nor SA. */
-export function getPhoneCountry(phone: string | null | undefined): PhoneCountry | null {
-  if (!phone) return null
-  if (/^\+9665\d{8}$/.test(phone)) return 'SA'
-  if (/^\+20\d{10}$/.test(phone)) return 'EG'
-  return null
-}
-
 /**
- * Splits any accepted input into its country + national digits (the form the
- * PhoneInput edits). Unrecognised values fall back to bare digits with a null
- * country so partial typing keeps working.
+ * National digits for editing in PhoneInput (strips +20 / +966 from accepted
+ * inputs). Partial or unrecognised values fall back to bare digits.
  */
-export function splitPhone(phone: string | null | undefined): {
-  country: PhoneCountry | null
-  national: string
-} {
+export function toNationalDigits(phone: string | null | undefined): string {
   const raw = (phone || '').trim()
-  if (!raw) return { country: null, national: '' }
-
+  if (!raw) return ''
   const e164 = formatPhoneNumber(raw)
   if (isValidPhoneNumber(e164)) {
-    return {
-      country: e164.startsWith('+966') ? 'SA' : 'EG',
-      national: e164.startsWith('+966') ? e164.slice(4) : e164.slice(3),
-    }
+    return e164.startsWith('+966') ? e164.slice(4) : e164.slice(3)
   }
-  return { country: null, national: raw.replace(/\D/g, '') }
+  return raw.replace(/\D/g, '')
 }

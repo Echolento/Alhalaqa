@@ -1,0 +1,322 @@
+// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
+// Pure import/review logic for the students step: contact → review rows,
+// inline renaming, paste parsing, and single-student validation.
+
+import type { PickedContact } from '@/lib/contacts'
+import { formatPhoneNumber, isValidPhoneNumber } from '@/lib/phone-utils'
+import {
+  makeDemoStudent,
+  newDemoId,
+  normalizeName,
+  type DemoStudent,
+} from './demo-state'
+
+export const PHONE_UNSUPPORTED_REASON = 'رقم مش مدعوم (مصر/السعودية)'
+
+export type ReviewItem = {
+  id: string
+  name: string
+  phone: string | null
+  showPhone: string | null
+  checked: boolean
+  ok: boolean
+  /** Contact had no name — editable inline; becomes importable once named. */
+  needsName: boolean
+  /** Cannot be imported even with a name (bad or duplicate phone / name). */
+  locked?: boolean
+  reason?: string
+}
+
+export type ParsedRow = {
+  line: number
+  raw: string
+  name: string
+  phone: string | null
+  ok: boolean
+  reason?: string
+}
+
+function seedSeen(existing: DemoStudent[]): {
+  seenPhones: Set<string>
+  seenNameOnly: Set<string>
+} {
+  const seenPhones = new Set<string>()
+  const seenNameOnly = new Set<string>()
+  for (const s of existing) {
+    if (s.phone) seenPhones.add(s.phone)
+    else seenNameOnly.add(normalizeName(s.name))
+  }
+  return { seenPhones, seenNameOnly }
+}
+
+export function buildContactReview(
+  items: PickedContact[],
+  existing: DemoStudent[],
+): ReviewItem[] {
+  const { seenPhones, seenNameOnly } = seedSeen(existing)
+
+  return items.map((c) => {
+    const id = newDemoId()
+    const name = (c.name ?? '').trim().replace(/\s+/g, ' ')
+    const rawPhone = (c.phone ?? '').trim()
+
+    if (rawPhone) {
+      const formatted = formatPhoneNumber(rawPhone)
+      if (!isValidPhoneNumber(formatted)) {
+        return {
+          id,
+          name: name || 'بدون اسم',
+          phone: null,
+          showPhone: rawPhone,
+          checked: false,
+          ok: false,
+          needsName: false,
+          locked: true,
+          reason: PHONE_UNSUPPORTED_REASON,
+        }
+      }
+      if (seenPhones.has(formatted)) {
+        return {
+          id,
+          name: name || 'بدون اسم',
+          phone: null,
+          showPhone: formatted,
+          checked: false,
+          ok: false,
+          needsName: false,
+          locked: true,
+          reason: 'الرقم مكرر',
+        }
+      }
+      seenPhones.add(formatted)
+      if (!name) {
+        // Saved without a name: let the teacher name them right here.
+        return {
+          id,
+          name: '',
+          phone: formatted,
+          showPhone: formatted,
+          checked: false,
+          ok: false,
+          needsName: true,
+        }
+      }
+      return {
+        id,
+        name,
+        phone: formatted,
+        showPhone: formatted,
+        checked: true,
+        ok: true,
+        needsName: false,
+      }
+    }
+
+    // No phone number saved with the contact.
+    if (!name) {
+      return {
+        id,
+        name: '',
+        phone: null,
+        showPhone: null,
+        checked: false,
+        ok: false,
+        needsName: true,
+      }
+    }
+    const key = normalizeName(name)
+    if (seenNameOnly.has(key)) {
+      return {
+        id,
+        name,
+        phone: null,
+        showPhone: null,
+        checked: false,
+        ok: false,
+        needsName: false,
+        locked: true,
+        reason: 'الاسم مكرر',
+      }
+    }
+    seenNameOnly.add(key)
+    return { id, name, phone: null, showPhone: null, checked: true, ok: true, needsName: false }
+  })
+}
+
+export function toggleReviewItem(review: ReviewItem[], id: string): ReviewItem[] {
+  return review.map((r) => (r.id === id && r.ok ? { ...r, checked: !r.checked } : r))
+}
+
+export function renameReviewItem(
+  review: ReviewItem[],
+  id: string,
+  value: string,
+  existing: DemoStudent[],
+): ReviewItem[] {
+  const trimmed = value.trim().replace(/\s+/g, ' ')
+  return review.map((r) => {
+    if (r.id !== id || !r.needsName) return r
+    if (!trimmed) {
+      return { ...r, name: value, ok: false, checked: false, reason: undefined }
+    }
+    if (!r.phone) {
+      const key = normalizeName(trimmed)
+      const dupExisting = existing.some(
+        (s) => !s.phone && normalizeName(s.name) === key,
+      )
+      const dupInReview = review.some(
+        (o) =>
+          o.id !== r.id &&
+          o.needsName &&
+          o.phone === null &&
+          o.ok &&
+          normalizeName(o.name) === key,
+      )
+      if (dupExisting || dupInReview) {
+        return { ...r, name: value, ok: false, checked: false, reason: 'الاسم مكرر' }
+      }
+    }
+    return { ...r, name: value, ok: true, checked: true, reason: undefined }
+  })
+}
+
+export function reviewSummary(review: ReviewItem[]) {
+  const chosenCount = review.filter((r) => r.ok && r.checked).length
+  const needNameCount = review.filter((r) => r.needsName && !r.ok).length
+  const lockedCount = review.filter((r) => r.locked).length
+  // Anything needing attention sits at the top so it is visible without
+  // scrolling. Rows never reorder while typing.
+  const issueRows = review.filter((r) => r.locked || r.needsName)
+  const cleanRows = review.filter((r) => !r.locked && !r.needsName)
+  return { chosenCount, needNameCount, lockedCount, issueRows, cleanRows }
+}
+
+export function parsePaste(
+  raw: string,
+  existing: DemoStudent[],
+): { rows: ParsedRow[]; skippedBlank: number; validCount: number } {
+  const rows: ParsedRow[] = []
+  let skippedBlank = 0
+  const { seenPhones, seenNameOnly } = seedSeen(existing)
+
+  raw.split(/\r?\n/).forEach((line, i) => {
+    const lineNo = i + 1
+    const trimmed = line.trim()
+    if (!trimmed) {
+      skippedBlank++
+      return
+    }
+
+    const m = trimmed.match(/^([^,\t،]+)(?:[,\t،](.*))?$/)
+    const name = (m?.[1] ?? '').trim().replace(/\s+/g, ' ')
+    const rest = (m?.[2] ?? '').trim()
+
+    if (!name) {
+      rows.push({ line: lineNo, raw: trimmed, name: '', phone: null, ok: false, reason: 'الاسم فاضي' })
+      return
+    }
+
+    // A bare phone number on its own line is a contact without a name, not a
+    // student called "01012345678".
+    if (!rest && /^[+\d][\d\s\-()]{7,}$/.test(trimmed)) {
+      rows.push({ line: lineNo, raw: trimmed, name, phone: null, ok: false, reason: 'من غير اسم' })
+      return
+    }
+
+    if (rest) {
+      const formatted = formatPhoneNumber(rest.replace(/\s+/g, ''))
+      if (!isValidPhoneNumber(formatted)) {
+        rows.push({
+          line: lineNo,
+          raw: trimmed,
+          name,
+          phone: null,
+          ok: false,
+          reason: PHONE_UNSUPPORTED_REASON,
+        })
+        return
+      }
+      if (seenPhones.has(formatted)) {
+        rows.push({ line: lineNo, raw: trimmed, name, phone: formatted, ok: false, reason: 'الرقم مكرر' })
+        return
+      }
+      seenPhones.add(formatted)
+      rows.push({ line: lineNo, raw: trimmed, name, phone: formatted, ok: true })
+      return
+    }
+
+    const key = normalizeName(name)
+    if (seenNameOnly.has(key)) {
+      rows.push({ line: lineNo, raw: trimmed, name, phone: null, ok: false, reason: 'الاسم مكرر' })
+      return
+    }
+    seenNameOnly.add(key)
+    rows.push({ line: lineNo, raw: trimmed, name, phone: null, ok: true })
+  })
+
+  return { rows, skippedBlank, validCount: rows.filter((r) => r.ok).length }
+}
+
+type StudentDefaults = {
+  price: number
+  frequency: DemoStudent['frequency']
+  weekday: number | null
+}
+
+function buildStudents(
+  rows: { name: string; phone: string | null }[],
+  defaults: StudentDefaults,
+): DemoStudent[] {
+  return rows.map((r) =>
+    makeDemoStudent({
+      name: r.name,
+      phone: r.phone,
+      price: defaults.price,
+      frequency: defaults.frequency,
+      weekday: defaults.weekday,
+    }),
+  )
+}
+
+export function studentsFromReview(review: ReviewItem[], defaults: StudentDefaults): DemoStudent[] {
+  return buildStudents(
+    review.filter((r) => r.ok && r.checked),
+    defaults,
+  )
+}
+
+export function studentsFromPaste(validRows: ParsedRow[], defaults: StudentDefaults): DemoStudent[] {
+  return buildStudents(validRows, defaults)
+}
+
+/** Validates + builds one manually added student, preserving the existing errors. */
+export function prepareSingleStudent(params: {
+  name: string
+  phoneRaw: string
+  existing: DemoStudent[]
+  price: number
+  frequency: DemoStudent['frequency']
+  weekday: number | null
+}): { error: string } | { student: DemoStudent } {
+  const { name, phoneRaw, existing, price, frequency, weekday } = params
+  const cleanName = name.trim().replace(/\s+/g, ' ')
+  if (!cleanName) return { error: 'اكتب اسم الطالب' }
+
+  let phone: string | null = null
+  if (phoneRaw.trim()) {
+    const formatted = formatPhoneNumber(phoneRaw.replace(/\s+/g, ''))
+    if (!isValidPhoneNumber(formatted)) {
+      return { error: 'رقم غير مدعوم — الأرقام المدعومة مصر (+20) والسعودية (+966)' }
+    }
+    if (existing.some((s) => s.phone === formatted)) {
+      return { error: 'الرقم ده مضاف بالفعل' }
+    }
+    phone = formatted
+  } else if (existing.some((s) => !s.phone && normalizeName(s.name) === normalizeName(cleanName))) {
+    return { error: 'الاسم ده مضاف بالفعل' }
+  }
+
+  return {
+    student: makeDemoStudent({ name: cleanName, phone, price, frequency, weekday }),
+  }
+}

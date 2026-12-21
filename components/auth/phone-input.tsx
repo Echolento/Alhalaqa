@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import {
   PHONE_COUNTRY_CODES,
   PHONE_NSN_DIGITS,
-  splitPhone,
+  toNationalDigits,
   type PhoneCountry,
 } from '@/lib/phone-utils'
 
@@ -31,11 +31,6 @@ function countryForDigits(digits: string): PhoneCountry {
   return digits.startsWith('5') ? 'SA' : 'EG'
 }
 
-function nationalFromExternal(value: string | undefined): string {
-  // Accepts '+201234567890' / '+966512345678' / local legacy values.
-  return splitPhone(value || '').national
-}
-
 export function PhoneInput({
   id = 'phone',
   name = 'phone',
@@ -50,14 +45,13 @@ export function PhoneInput({
 }: PhoneInputProps) {
   // Handle both controlled and uncontrolled
   const initialValue = controlledValue !== undefined ? controlledValue : defaultValue
-  const cleanInitialValue = nationalFromExternal(initialValue)
 
-  const [internalValue, setInternalValue] = useState(cleanInitialValue)
+  const [internalValue, setInternalValue] = useState(() => toNationalDigits(initialValue))
   const [error, setError] = useState<string | null>(null)
   const [isFocused, setIsFocused] = useState(false)
 
   const displayValue =
-    controlledValue !== undefined ? nationalFromExternal(controlledValue) : internalValue
+    controlledValue !== undefined ? toNationalDigits(controlledValue) : internalValue
 
   const country = countryForDigits(displayValue)
   const countryCode = PHONE_COUNTRY_CODES[country]

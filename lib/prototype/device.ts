@@ -1,4 +1,4 @@
-// PROTOTYPE — throwaway (branch: prototype/try-flow, issue #40).
+// Prototype-only helper (branch: prototype/try-flow, issue #40).
 // Client-side arrival-context detection for the contacts import path.
 // The Contact Picker is a Chrome-Android UI: in-app WebViews (WhatsApp,
 // Instagram, Facebook) expose the API and then refuse to open it, and iOS

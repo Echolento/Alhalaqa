@@ -32,7 +32,7 @@ import { toggleStudentPayment, updateStudentMonthlyPrice } from '@/lib/payment-a
 import { formatDueDateAr } from '@/lib/billing-next'
 import { updateStudent, deleteStudent } from '@/lib/student-actions'
 import { PhoneInput } from '@/components/auth/phone-input'
-import { splitPhone } from '@/lib/phone-utils'
+import { toNationalDigits } from '@/lib/phone-utils'
 import { FormattedDate } from '@/components/ui/formatted-date'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/use-toast'
@@ -93,7 +93,7 @@ export function StudentProfile({ student, payments, month }: StudentProfileProps
   const [loading, setLoading] = useState(false)
   const [editField, setEditField] = useState<'name' | 'phone' | 'price' | null>(null)
   const [nameVal, setNameVal] = useState(student.full_name || student.name || '')
-  const [phoneVal, setPhoneVal] = useState(() => splitPhone(student.phone || '').national)
+  const [phoneVal, setPhoneVal] = useState(() => toNationalDigits(student.phone))
   const [priceVal, setPriceVal] = useState(String(student.monthly_price || 0))
   const [deleteOpen, setDeleteOpen] = useState(false)
 

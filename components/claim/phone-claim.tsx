@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
 import { claimWithTeacherCode, unlinkStudent } from '@/lib/claim-actions'
-import { formatPhoneNumber, isValidPhoneNumber, splitPhone } from '@/lib/phone-utils'
+import { formatPhoneNumber, isValidPhoneNumber, toNationalDigits } from '@/lib/phone-utils'
 import { formatJoinCode, isValidJoinCodeFormat, normalizeJoinCode } from '@/lib/join-codes'
 import { PhoneInput } from '@/components/auth/phone-input'
 import { CLAIM_COPY } from '@/lib/claim-copy'
@@ -41,7 +41,7 @@ export function PhoneClaim(props: {
   // PhoneInput speaks national digits (no country code, no leading 0):
   // normalize any seeded value (OTP ?phone= leg may carry full E.164).
   const [phone, setPhone] = useState(() =>
-    props.initialPhone ? splitPhone(formatPhoneNumber(props.initialPhone)).national : '',
+    props.initialPhone ? toNationalDigits(props.initialPhone) : '',
   )
   const [submittedPhone, setSubmittedPhone] = useState<string | null>(null)
   const [code, setCode] = useState('')
@@ -78,7 +78,7 @@ export function PhoneClaim(props: {
     if (!props.initialPhone) return
     const normalized = formatPhoneNumber(props.initialPhone)
     if (isValidPhoneNumber(normalized)) {
-      setSubmittedPhone(splitPhone(normalized).national)
+      setSubmittedPhone(toNationalDigits(normalized))
       setPhoneError(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

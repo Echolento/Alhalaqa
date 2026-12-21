@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { chromeIntentUrl, detectDeviceEnv } from '@/app/prototype/try/device'
+import { chromeIntentUrl, detectDeviceEnv } from '@/lib/prototype/device'
 
 const TRY_PATH = '/prototype/try'
 
