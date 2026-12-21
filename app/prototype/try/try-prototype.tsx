@@ -31,6 +31,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { StudentsStep } from './students-step'
+import { ClaimBanner } from './claim-banner'
 import { billingState } from '@/lib/billing-state'
 import { firstBillDate, formatDueDateAr } from '@/lib/billing-next'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
@@ -766,6 +767,8 @@ function ProgressStep(props: {
   return (
     <section className="container mx-auto px-4 md:px-6 pt-6 md:pt-10 pb-28">
       <div className="max-w-2xl mx-auto space-y-5">
+        <ClaimBanner onOpenClaim={props.onOpenClaim} />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-balance">حلقتك</h1>
