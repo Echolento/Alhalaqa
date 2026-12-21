@@ -14,7 +14,6 @@ import {
   FREQUENCY_PRICE_WORD,
   ONBOARDING_COPY,
   WEEKDAY_OPTIONS,
-  frequencyOptionLabel,
 } from '@/lib/onboarding-copy'
 import { normalizeFrequency, type BillingFrequency } from '@/lib/billing-period'
 import type { DemoState } from '@/lib/try/demo-state'
@@ -67,8 +66,8 @@ export function SetupStep(props: {
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[44px]"
                 >
                   {FREQUENCY_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value} disabled={o.disabled}>
-                      {frequencyOptionLabel(o)}
+                    <option key={o.value} value={o.value}>
+                      {o.label}
                     </option>
                   ))}
                 </select>
