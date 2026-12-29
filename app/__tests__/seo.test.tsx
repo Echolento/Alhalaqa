@@ -17,6 +17,7 @@ import {
   TRY_DESCRIPTION,
   TRY_TITLE,
   canonicalUrl,
+  normalizeSiteUrl,
   pageMetadata,
 } from '@/lib/seo'
 import {
@@ -53,6 +54,15 @@ describe('SEO foundation', () => {
       expect(entries.some((entry) => entry.url.includes(privatePath))).toBe(false)
     }
     expect(entries.every((entry) => entry.changeFrequency && typeof entry.priority === 'number')).toBe(true)
+  })
+
+  it('normalizes the bare production domain to the www canonical host', () => {
+    expect(normalizeSiteUrl(undefined)).toBe('https://www.alhalaqa.com')
+    expect(normalizeSiteUrl('')).toBe('https://www.alhalaqa.com')
+    expect(normalizeSiteUrl('https://alhalaqa.com/')).toBe('https://www.alhalaqa.com')
+    expect(normalizeSiteUrl('https://www.alhalaqa.com/')).toBe('https://www.alhalaqa.com')
+    expect(normalizeSiteUrl('http://localhost:3000')).toBe('http://localhost:3000')
+    expect(normalizeSiteUrl('not a url')).toBe('https://www.alhalaqa.com')
   })
 
   it('builds one canonical URL shape from with or without a leading slash', () => {

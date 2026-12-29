@@ -1,12 +1,24 @@
 import type { Metadata } from 'next'
 
 /**
- * Canonical site URL. Production defaults to the www host that Vercel serves;
- * previews and local checks can override it without editing every page.
+ * Canonical site URL. Production serves the www host (the bare domain
+ * redirects there), so a configured bare-domain value is normalized to www.
+ * Local checks and non-production hosts can still override it.
  */
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://www.alhalaqa.com'
-).replace(/\/+$/, '')
+export function normalizeSiteUrl(raw?: string): string {
+  const fallback = 'https://www.alhalaqa.com'
+  const trimmed = (raw || '').trim().replace(/\/+$/, '')
+  if (!trimmed) return fallback
+  try {
+    const url = new URL(trimmed)
+    if (url.hostname === 'alhalaqa.com') url.hostname = 'www.alhalaqa.com'
+    return url.toString().replace(/\/+$/, '')
+  } catch {
+    return fallback
+  }
+}
+
+export const SITE_URL = normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL)
 
 export const SITE_NAME = 'Alhalaqa'
 export const SITE_NAME_AR = 'الحلقة'
