@@ -54,7 +54,7 @@ export default function FaqPage() {
             <section key={group.id} aria-labelledby={`faq-${group.id}-title`}>
               <h2
                 id={`faq-${group.id}-title`}
-                className="text-base font-bold text-muted-foreground"
+                className="text-2xl font-bold text-foreground text-balance"
               >
                 {group.title}
               </h2>

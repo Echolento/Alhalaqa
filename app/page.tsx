@@ -254,12 +254,9 @@ export default function HomePage() {
       {/* Capabilities — one merged band; tools band folded in here. */}
       <section id="features" className="scroll-mt-6 border-t border-border" aria-labelledby="features-title">
         <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <h2 id="features-title" className="text-xl md:text-2xl font-bold text-balance">
-              كل حاجة في مكان واحد
-            </h2>
-            <ArrowLink href="/features">شاهد كل المميزات</ArrowLink>
-          </div>
+          <h2 id="features-title" className="text-xl md:text-2xl font-bold text-balance">
+            كل حاجة في مكان واحد
+          </h2>
           <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {HIGHLIGHTS.map((item) => (
               <div key={item.title} className="flex gap-3">
@@ -277,6 +274,9 @@ export default function HomePage() {
                 </div>
               </div>
             ))}
+            <div className="flex items-start pt-1 sm:items-center sm:pt-0">
+              <ArrowLink href="/features">شاهد كل المميزات</ArrowLink>
+            </div>
           </div>
         </div>
       </section>
