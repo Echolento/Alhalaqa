@@ -10,7 +10,22 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TryCtaLink } from '@/components/try/try-cta'
+import { JsonLd } from '@/components/seo/json-ld'
+import { homePageGraph } from '@/lib/structured-data'
+import {
+  DEFAULT_KEYWORDS,
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  pageMetadata,
+} from '@/lib/seo'
 import styles from './page.module.css'
+
+export const metadata = pageMetadata({
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
+  path: '/',
+  keywords: DEFAULT_KEYWORDS,
+})
 
 const HIGHLIGHTS = [
   {
@@ -40,6 +55,7 @@ const PREVIEW_ROWS = [
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <JsonLd data={homePageGraph()} />
       {/* Header */}
       <header className="border-b border-border bg-background sticky top-0 z-40">
         <div className="container mx-auto max-w-6xl px-6 py-3 flex items-center justify-between gap-3">

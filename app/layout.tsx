@@ -1,11 +1,23 @@
 import React from "react"
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Noto_Sans_Arabic } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import Script from 'next/script'
 import './globals.css'
 import { Toaster } from "@/components/ui/toaster"
 import { ServiceWorkerBootstrap } from "@/components/pwa/service-worker-bootstrap"
+import { JsonLd } from "@/components/seo/json-ld"
+import { siteGraph } from "@/lib/structured-data"
+import {
+  DEFAULT_KEYWORDS,
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  OG_IMAGE,
+  SITE_NAME,
+  SITE_NAME_AR,
+  SITE_URL,
+  canonicalUrl,
+} from "@/lib/seo"
 
 const notoArabic = Noto_Sans_Arabic({
   subsets: ["arabic"],
@@ -14,9 +26,15 @@ const notoArabic = Noto_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: 'Alhalaqa - الحلقة',
-  description: 'منصة الحلقة لإدارة حلقات تحفيظ القرآن الكريم',
-  themeColor: '#4d938b',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    // Fallback for routes without their own metadata (including the 404 page).
+    default: 'Alhalaqa - الحلقة',
+    template: `%s | ${SITE_NAME_AR}`,
+  },
+  description: HOME_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: DEFAULT_KEYWORDS,
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -39,6 +57,27 @@ export const metadata: Metadata = {
     ],
     apple: '/icon-192.png',
   },
+  openGraph: {
+    type: 'website',
+    locale: 'ar_EG',
+    url: canonicalUrl('/'),
+    siteName: SITE_NAME,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#4d938b',
 }
 
 export default function RootLayout({
@@ -57,6 +96,7 @@ export default function RootLayout({
 </head>
       <body className={`${notoArabic.className} antialiased`} suppressHydrationWarning>
         {children}
+        <JsonLd data={siteGraph()} />
         <ServiceWorkerBootstrap />
         <Toaster />
         <Analytics />

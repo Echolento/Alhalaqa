@@ -1,10 +1,26 @@
 import Link from 'next/link'
+import { JsonLd } from '@/components/seo/json-ld'
+import { webPageSchema } from '@/lib/structured-data'
+import { TERMS_DESCRIPTION, TERMS_TITLE, pageMetadata } from '@/lib/seo'
 
 const LAST_UPDATED = '19 سبتمبر 2026'
+
+export const metadata = pageMetadata({
+  title: TERMS_TITLE,
+  description: TERMS_DESCRIPTION,
+  path: '/terms',
+})
 
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-background">
+      <JsonLd
+        data={webPageSchema({
+          path: '/terms',
+          name: TERMS_TITLE,
+          description: TERMS_DESCRIPTION,
+        })}
+      />
       <div className="container mx-auto px-6 py-12 max-w-3xl">
         <h1 className="text-3xl font-bold text-foreground">شروط الاستخدام</h1>
         <p className="mt-2 text-sm text-muted-foreground">آخر تحديث: {LAST_UPDATED}</p>

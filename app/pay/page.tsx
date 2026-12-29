@@ -1,12 +1,21 @@
+import type { Metadata } from 'next'
 import { getPayScreenInfo, listProofHistory } from '@/lib/payment-proofs'
 import { listMyClaimedStudents } from '@/lib/claim-actions'
 import { createClient } from '@/lib/supabase/server'
+import { pageMetadata } from '@/lib/seo'
 import { PayUploadContainer } from '@/components/pay/pay-upload-container'
 import { PayerHub } from '@/components/pay/payer-hub'
 import { PayerLogin } from '@/components/pay/payer-login'
 import { Card, CardContent } from '@/components/ui/card'
 import { weekdayNameAr } from '@/lib/billing-next'
 import { FREQUENCY_CYCLE_WORD } from '@/lib/onboarding-copy'
+
+export const metadata: Metadata = pageMetadata({
+  title: 'متابعة الرسوم | الحلقة',
+  description: 'دخول أولياء الأمور لمتابعة حالة الرسوم لدى معلم القرآن.',
+  path: '/pay',
+  index: false,
+})
 
 // Frozen pay-screen URL contract (see payScreenUrl in lib/push-payloads.ts):
 // /pay?student=<id>&period=<periodKey>. The period param is informational —

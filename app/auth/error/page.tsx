@@ -1,8 +1,18 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertTriangle } from 'lucide-react'
 import { PAY_ENTRY_URL } from '@/lib/pay-host'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata: Metadata = pageMetadata({
+  title: 'تعذّر تسجيل الدخول | الحلقة',
+  description:
+    'حدثت مشكلة أثناء تسجيل الدخول إلى حسابك في الحلقة. اتبع الخطوات المقترحة لاستعادة الدخول.',
+  path: '/auth/error',
+  index: false,
+})
 
 // NOTE: /auth/callback appends ?reason=no_code|exchange_failed|no_session and
 // /auth/confirm appends ?reason=confirm_failed&next=<dest> — used here to show
