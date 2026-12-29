@@ -33,11 +33,14 @@ describe('Phase 1 public content pages', () => {
     expect(screen.getByRole('heading', { name: 'أدوات تعمل مع بعضها' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'أسئلة يتكرر السؤال عنها' })).toBeInTheDocument()
 
-    // Header nav, in-page features link, FAQ link, and footer all point to the new pages.
+    // In-page links and the footer keep every public page one click away.
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'))
     for (const href of ['/features', '/faq', '/guides', '/about', '/contact']) {
-      expect(hrefs.filter((value) => value === href).length).toBeGreaterThanOrEqual(2)
+      expect(hrefs.filter((value) => value === href).length).toBeGreaterThanOrEqual(1)
     }
+    // The top of the page stays a single logo bar without a secondary nav row.
+    expect(screen.queryByRole('navigation', { name: 'التنقل الرئيسي' })).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'المنتج' })).toBeInTheDocument()
 
     // Only the six homepage preview questions appear on the homepage.
     for (const item of homeFaqItems()) {

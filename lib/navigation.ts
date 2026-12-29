@@ -3,15 +3,7 @@ export type NavLink = {
   label: string
 }
 
-/** Public marketing navigation shared by header, mobile nav bar, and footer. */
-export const PRIMARY_NAV: NavLink[] = [
-  { href: '/features', label: 'المميزات' },
-  { href: '/guides', label: 'دليل المعلم' },
-  { href: '/faq', label: 'الأسئلة الشائعة' },
-  { href: '/about', label: 'عن الحلقة' },
-  { href: '/contact', label: 'تواصل معنا' },
-]
-
+/** Public marketing footer navigation. */
 export const FOOTER_PRODUCT_LINKS: NavLink[] = [
   { href: '/features', label: 'المميزات' },
   { href: '/guides', label: 'دليل المعلم' },
