@@ -8,9 +8,10 @@ import {
 
 const mockGenerateLink = vi.fn()
 const mockSendEmail = vi.fn()
+const mockGetResend = vi.fn()
 
 vi.mock('@/lib/email-actions', () => ({
-  getResend: () => ({ emails: { send: (...args: any[]) => mockSendEmail(...args) } }),
+  getResend: () => mockGetResend(),
 }))
 
 vi.mock('@/lib/supabase/service', () => ({
@@ -27,6 +28,9 @@ const token = (value: string) => ({
 beforeEach(() => {
   vi.clearAllMocks()
   resetSignupConfirmationCooldown()
+  mockGetResend.mockReturnValue({
+    emails: { send: (...args: any[]) => mockSendEmail(...args) },
+  })
   mockGenerateLink.mockResolvedValue(token('tok-123'))
   mockSendEmail.mockResolvedValue({ data: { id: 'email-1' }, error: null })
 })
@@ -113,6 +117,22 @@ describe('sendSignupConfirmation', () => {
 
     expect(result).toEqual({ ok: false, code: 'already_registered' })
     expect(mockGenerateLink).toHaveBeenCalledTimes(1)
+    expect(mockSendEmail).not.toHaveBeenCalled()
+  })
+
+  it('checks RESEND before creating a user or minting a link', async () => {
+    mockGetResend.mockReturnValue(null)
+
+    const result = await sendSignupConfirmation({
+      mode: 'signup',
+      email: 'new@example.com',
+      password: 'Password123!',
+      fullName: 'Test',
+      siteUrl: 'https://www.alhalaqa.com',
+    })
+
+    expect(result).toEqual({ ok: false, code: 'config' })
+    expect(mockGenerateLink).not.toHaveBeenCalled()
     expect(mockSendEmail).not.toHaveBeenCalled()
   })
 

@@ -71,7 +71,7 @@ export function GuideArticle({
         </p>
         <div className="space-y-10 md:space-y-12">{children}</div>
 
-        <footer className="mt-12 space-y-3 border-t border-border pt-6">
+        <footer className="mt-12 max-w-[65ch] space-y-3 border-t border-border pt-6 [&_p]:max-w-[65ch] [&_ul]:max-w-[65ch]">
           <p className="text-sm font-bold">اقرأ أيضاً من دليل المعلم</p>
           <ul className="space-y-2 text-sm">
             {related.map((item) => (
@@ -123,12 +123,12 @@ export function GuideSection({
 }
 
 export function GuideText({ children }: { children: ReactNode }) {
-  return <p className="text-muted-foreground leading-8 text-pretty">{children}</p>
+  return <p className="max-w-[65ch] text-muted-foreground leading-8 text-pretty">{children}</p>
 }
 
 export function GuidePoints({ items }: { items: ReactNode[] }) {
   return (
-    <ul className="space-y-2.5">
+    <ul className="max-w-[65ch] space-y-2.5">
       {items.map((item, index) => (
         <li key={index} className="flex gap-3 text-muted-foreground leading-8">
           <span aria-hidden className="mt-3.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground" />
@@ -141,7 +141,7 @@ export function GuidePoints({ items }: { items: ReactNode[] }) {
 
 export function GuideSteps({ items }: { items: ReactNode[] }) {
   return (
-    <ol className="list-decimal space-y-3 pr-5 text-muted-foreground leading-8 marker:font-bold marker:text-foreground">
+    <ol className="max-w-[65ch] list-decimal space-y-3 pr-5 text-muted-foreground leading-8 marker:font-bold marker:text-foreground">
       {items.map((item, index) => (
         <li key={index} className="pr-1 text-pretty">
           {item}
@@ -160,7 +160,7 @@ export function GuideTemplate({
   text: string
 }) {
   return (
-    <figure className="space-y-2 rounded-lg border border-border bg-card p-5">
+    <figure className="max-w-[65ch] space-y-2 rounded-lg border border-border bg-card p-5">
       <figcaption className="text-xs font-bold text-muted-foreground">{label}</figcaption>
       <blockquote className="leading-8 text-foreground">
         <span aria-hidden>«</span>

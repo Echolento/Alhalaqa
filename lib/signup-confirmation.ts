@@ -146,11 +146,22 @@ export async function sendSignupConfirmation(params: {
 }): Promise<SendSignupConfirmationResult> {
   const email = params.email.trim().toLowerCase()
   const now = Date.now()
+  for (const [key, at] of lastSentAt) {
+    if (now - at >= RESUMABLE_COOLDOWN_MS) lastSentAt.delete(key)
+  }
   const last = lastSentAt.get(email) || 0
   if (now - last < RESUMABLE_COOLDOWN_MS) {
     if (params.mode === 'resend') return { ok: false, code: 'cooldown' }
     // A double submit during the same window already has a fresh message.
     return { ok: true, type: 'signup', throttled: true }
+  }
+
+  // Check the sender before minting anything: a missing RESEND key must never
+  // leave a newly created account behind.
+  const resend = getResend()
+  if (!resend) {
+    console.error('[signup-confirmation] RESEND is not configured')
+    return { ok: false, code: 'config' }
   }
 
   let generated
@@ -202,12 +213,6 @@ export async function sendSignupConfirmation(params: {
   if (!tokenHash) {
     console.error('[signup-confirmation] generateLink returned no token_hash')
     return { ok: false, code: 'link_failed' }
-  }
-
-  const resend = getResend()
-  if (!resend) {
-    console.error('[signup-confirmation] RESEND is not configured')
-    return { ok: false, code: 'config' }
   }
 
   const confirmUrl = buildSignupConfirmUrl({

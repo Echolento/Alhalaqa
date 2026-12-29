@@ -8,6 +8,7 @@ export type FaqItem = {
 /**
  * Visible FAQ content and the single source for FAQPage structured data.
  * Every claim here is verified against the product code; update both together.
+ * Ordered by the three visible FAQ categories so schema and page agree.
  */
 export const FAQ_ITEMS: FaqItem[] = [
   {
@@ -29,6 +30,12 @@ export const FAQ_ITEMS: FaqItem[] = [
       'افتح صفحة «جرّب الحلقة بحلقتك» من الصفحة الرئيسية. حدد جدول الدفع وقيمة الاشتراك، ثم أضف طلابك وشاهد حالة الدفع مباشرة. التجربة تعمل بدون تسجيل، وتبقى بياناتها على جهازك مدة ١٤ يوماً، ويمكنك نقلها إلى حسابك عند الإنشاء.',
   },
   {
+    id: 'is-it-free',
+    question: 'هل الحلقة مجانية؟',
+    answer:
+      'إنشاء حساب في الحلقة مجاني، ويمكنك تجربة المنصة قبل التسجيل. المبالغ التي تظهر داخل الحساب هي اشتراكات الطلاب التي يحددها المعلم بالجنيه المصري، وليست مدفوعات لمنصة الحلقة.',
+  },
+  {
     id: 'add-students',
     question: 'كيف أضيف طلابي إلى الحلقة؟',
     answer:
@@ -45,6 +52,12 @@ export const FAQ_ITEMS: FaqItem[] = [
     question: 'ماذا يحدث بعد رفع ولي الأمر للإيصال؟',
     answer:
       'يظهر الإيصال في قائمة «الإيصالات» لدى المعلم. عند الضغط على «تحقق» تُسجَّل الفترة مدفوعة ويصل إشعار لولي الأمر. وإذا كانت الصورة غير واضحة أو المبلغ غير مطابق، يرفض المعلم الإيصال مع كتابة السبب، فيصله الإشعار بالسبب وتبقى الفترة غير مدفوعة.',
+  },
+  {
+    id: 'data-privacy',
+    question: 'هل بيانات طلابي ومدفوعاتهم آمنة؟',
+    answer:
+      'بيانات الحلقة مستضافة لدى Supabase في الاتحاد الأوروبي مع تشفير أثناء النقل والتخزين. لا تظهر بيانات طلابك ومدفوعاتك لمعلم آخر، ولا يطّلع عليها أحد إلا عند الحاجة للدعم الفني، ولا نبيع البيانات أو نشاركها لأغراض تسويقية. يمكنك طلب حذف حسابك في أي وقت.',
   },
   {
     id: 'automatic-reminders',
@@ -65,18 +78,6 @@ export const FAQ_ITEMS: FaqItem[] = [
       'تصل الإشعارات عبر التطبيق المثبت على الهاتف. على أندرويد يحتاج ولي الأمر إلى تثبيت الحلقة من Chrome، وعلى الآيفون إلى إضافتها إلى الشاشة الرئيسية من Safari، ثم السماح بالإشعارات. بعد ذلك تصله تنبيهات الدفع والتذكيرات حتى لو كان المتصفح مغلقاً.',
   },
   {
-    id: 'is-it-free',
-    question: 'هل الحلقة مجانية؟',
-    answer:
-      'إنشاء حساب في الحلقة مجاني، ويمكنك تجربة المنصة قبل التسجيل. المبالغ التي تظهر داخل الحساب هي اشتراكات الطلاب التي يحددها المعلم بالجنيه المصري، وليست مدفوعات لمنصة الحلقة.',
-  },
-  {
-    id: 'data-privacy',
-    question: 'هل بيانات طلابي ومدفوعاتهم آمنة؟',
-    answer:
-      'بيانات الحلقة مستضافة لدى Supabase في الاتحاد الأوروبي مع تشفير أثناء النقل والتخزين. لا تظهر بيانات طلابك ومدفوعاتك لمعلم آخر، ولا يطّلع عليها أحد إلا عند الحاجة للدعم الفني، ولا نبيع البيانات أو نشاركها لأغراض تسويقية. يمكنك طلب حذف حسابك في أي وقت.',
-  },
-  {
     id: 'devices',
     question: 'هل تعمل الحلقة على الآيفون والأندرويد؟',
     answer:
@@ -84,19 +85,44 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
 ]
 
-export const HOME_FAQ_IDS = [
-  'what-is-alhalaqa',
-  'who-is-it-for',
-  'try-before-signup',
-  'how-parents-pay',
-  'automatic-reminders',
-  'is-it-free',
+export type FaqCategory = {
+  id: string
+  title: string
+  items: FaqItem[]
+}
+
+const FAQ_CATEGORY_DEFS = [
+  {
+    id: 'start',
+    title: 'البداية والتجربة',
+    ids: ['what-is-alhalaqa', 'who-is-it-for', 'try-before-signup', 'is-it-free'],
+  },
+  {
+    id: 'students-payments',
+    title: 'الطلاب والمدفوعات',
+    ids: ['add-students', 'how-parents-pay', 'receipt-review', 'data-privacy'],
+  },
+  {
+    id: 'reminders-devices',
+    title: 'التذكيرات والأجهزة',
+    ids: ['automatic-reminders', 'whatsapp-reminder', 'notifications', 'devices'],
+  },
 ] as const
+
+export const HOME_FAQ_IDS = ['try-before-signup', 'is-it-free', 'data-privacy'] as const
 
 export function faqById(id: string): FaqItem {
   const item = FAQ_ITEMS.find((faq) => faq.id === id)
   if (!item) throw new Error(`Unknown FAQ id: ${id}`)
   return item
+}
+
+export function faqGroups(): FaqCategory[] {
+  return FAQ_CATEGORY_DEFS.map((category) => ({
+    id: category.id,
+    title: category.title,
+    items: category.ids.map((id) => faqById(id)),
+  }))
 }
 
 export function homeFaqItems(): FaqItem[] {

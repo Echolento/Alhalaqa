@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import {
   ArrowLeft,
   BellRing,
@@ -7,6 +6,8 @@ import {
   Clock,
   Contact,
   Link2,
+  ReceiptText,
+  Smartphone,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TryCtaLink } from '@/components/try/try-cta'
@@ -42,9 +43,19 @@ const HIGHLIGHTS = [
     line: 'يدفع ويرفع الإيصال بنفسه.',
   },
   {
+    icon: ReceiptText,
+    title: 'إيصالات واضحة قابلة للمراجعة',
+    line: 'لا تُسجَّل الدفعة إلا بعد التأكد منها.',
+  },
+  {
     icon: BellRing,
     title: 'تذكيرات تلقائية',
     line: 'من يوم الاستحقاق.',
+  },
+  {
+    icon: Smartphone,
+    title: 'يعمل كتطبيق على هاتفك',
+    line: 'تصلك الإشعارات حتى والمتصفح مغلق.',
   },
 ] as const
 
@@ -85,27 +96,10 @@ const HOW_STEPS = [
   },
 ] as const
 
-const TOOLS = [
-  {
-    title: 'طلاب واشتراكات بلا فوضى',
-    body:
-      'سجّل لكل طالب قيمته وجدول دفعه وموعد استحقاقه، وشاهد قائمتك كاملة مع حالة كل طالب في الفترة المختارة.',
-  },
-  {
-    title: 'إيصالات واضحة قابلة للمراجعة',
-    body:
-      'لا تُسجَّل الدفعة إلا بعد التأكد منها. إيصالات أولياء الأمور تصل في قائمة واحدة، مع سبب واضح عند الرفض وإشعارات لك ولهم.',
-  },
-  {
-    title: 'تذكيرات تلقائية ويدوية',
-    body:
-      'تذكير تلقائي لولي الأمر من يوم الاستحقاق، وتذكير يدوي في أي وقت، ومشاركة سريعة عبر واتساب، وتنبيه لك عندما يتأخر طالب ثلاثة أيام.',
-  },
-  {
-    title: 'يعمل كتطبيق على هاتفك',
-    body:
-      'ثبّت الحلقة من Chrome على أندرويد، أو أضفها إلى الشاشة الرئيسية على الآيفون، لتصلك الإشعارات حتى والمتصفح مغلق.',
-  },
+const PAGE_INDEX = [
+  { href: '#features', label: 'المميزات' },
+  { href: '#how-it-works', label: 'كيف تعمل' },
+  { href: '#faq', label: 'الأسئلة' },
 ] as const
 
 export default function HomePage() {
@@ -124,7 +118,7 @@ export default function HomePage() {
               <br />
               <span className="text-primary">أدوات تليق برسالته</span>
             </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto min-[880px]:mx-0 leading-8 text-pretty">
+            <p className="mx-auto max-w-xl text-lg md:text-xl text-muted-foreground leading-8 text-pretty min-[880px]:mx-0">
               تابع مستحقاتك المالية بدون تعقيد، لتبقى متفرغاً لتعليم كتاب الله.
             </p>
 
@@ -239,18 +233,48 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Three quiet highlights */}
-      <section className="border-t border-border">
+      {/* Mobile-only in-page index: the header stays a single logo bar. */}
+      <nav aria-label="فهرس الصفحة" className="md:hidden">
+        <div className="container mx-auto max-w-6xl px-6 pb-4">
+          <ul className="flex flex-wrap items-center gap-2">
+            {PAGE_INDEX.map((item) => (
+              <li key={item.href}>
+                <a
+                  href={item.href}
+                  className="inline-flex min-h-[44px] items-center rounded-md border border-border bg-card px-4 text-sm font-bold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+
+      {/* Capabilities — one merged band; tools band folded in here. */}
+      <section id="features" className="scroll-mt-6 border-t border-border" aria-labelledby="features-title">
         <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16">
-          <h2 className="text-xl md:text-2xl font-bold text-balance">كل حاجة في مكان واحد</h2>
-          <div className="grid gap-6 md:grid-cols-3 mt-7">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <h2 id="features-title" className="text-xl md:text-2xl font-bold text-balance">
+              كل حاجة في مكان واحد
+            </h2>
+            <ArrowLink href="/features">شاهد كل المميزات</ArrowLink>
+          </div>
+          <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {HIGHLIGHTS.map((item) => (
-              <div key={item.title} className="border-t border-border pt-4 space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <item.icon className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
-                  <h3 className="font-bold">{item.title}</h3>
+              <div key={item.title} className="flex gap-3">
+                <span
+                  className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+                  aria-hidden
+                >
+                  <item.icon className="h-4 w-4" />
+                </span>
+                <div className="space-y-1">
+                  <h3 className="font-bold text-balance">{item.title}</h3>
+                  <p className="max-w-[65ch] text-sm text-muted-foreground leading-6 text-pretty">
+                    {item.line}
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground leading-6">{item.line}</p>
               </div>
             ))}
           </div>
@@ -258,7 +282,7 @@ export default function HomePage() {
       </section>
 
       {/* What is Alhalaqa — answer-first definition for readers and AI answers */}
-      <section className="border-t border-border" aria-labelledby="what-is-title">
+      <section aria-labelledby="what-is-title">
         <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16 grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:gap-12">
           <div className="space-y-4">
             <h2
@@ -267,12 +291,12 @@ export default function HomePage() {
             >
               ما هي الحلقة؟
             </h2>
-            <p className="text-lg leading-8 text-foreground text-pretty">
+            <p className="max-w-[65ch] text-lg leading-8 text-foreground text-pretty">
               الحلقة منصة عربية لمعلمي القرآن الكريم لمتابعة الطلاب والمستحقات المالية في مكان واحد.
               تساعدك على معرفة من دفع ومن تأخر، وإرسال رابط دفع لكل ولي أمر ليرفع إيصال التحويل،
               ومتابعة كل ذلك بهدوء بدون رسائل متفرقة أو دفاتر ورقية.
             </p>
-            <p className="text-muted-foreground leading-8 text-pretty">
+            <p className="max-w-[65ch] text-muted-foreground leading-8 text-pretty">
               إذا كنت تدير حلقة قرآن بنفسك، فأنت تتعامل كل فترة مع أسماء وقيم اشتراك ومواعيد
               استحقاق مختلفة. تجمع الحلقة هذه التفاصيل في لوحة واحدة: تضبط جدول الدفع وقيمة
               الاشتراك الافتراضية، تضيف طلابك، ثم تتابع الإيصالات والتذكيرات من المكان نفسه. صُممت
@@ -294,62 +318,44 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* How it works — real sequence, so numbers carry meaning */}
-      <section className="border-t border-border" aria-labelledby="how-title">
+      {/* How it works — one vertical numbered sequence, larger numerals */}
+      <section id="how-it-works" className="scroll-mt-6" aria-labelledby="how-title">
         <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16">
           <div className="max-w-2xl space-y-3">
             <h2 id="how-title" className="text-xl md:text-2xl font-bold text-balance">
               كيف تعمل الحلقة؟
             </h2>
-            <p className="text-muted-foreground leading-8 text-pretty">
+            <p className="max-w-[65ch] text-muted-foreground leading-8 text-pretty">
               أربع خطوات تفصلك عن متابعة واضحة لمستحقات حلقتك، من أول إعداد حتى مراجعة الإيصالات.
             </p>
           </div>
 
-          <ol className="mt-8 grid gap-x-10 gap-y-7 md:grid-cols-2">
+          <ol className="mt-10 max-w-3xl space-y-9 md:space-y-10">
             {HOW_STEPS.map((step, index) => (
-              <li key={step.title} className="border-t border-border pt-4">
-                <div className="flex items-baseline gap-3">
-                  <span
-                    className="text-sm font-bold text-muted-foreground tabular-nums"
-                    aria-hidden
-                  >
-                    {index + 1}
-                  </span>
-                  <h3 className="text-lg font-bold text-balance">{step.title}</h3>
+              <li
+                key={step.title}
+                className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-4 md:grid-cols-[4rem_minmax(0,1fr)] md:gap-6"
+              >
+                <span
+                  className="text-3xl md:text-4xl font-bold leading-none text-muted-foreground tabular-nums"
+                  aria-hidden
+                >
+                  {index + 1}
+                </span>
+                <div>
+                  <h3 className="text-lg md:text-xl font-bold text-balance">{step.title}</h3>
+                  <p className="mt-2 max-w-[65ch] text-muted-foreground leading-8 text-pretty">
+                    {step.body}
+                  </p>
                 </div>
-                <p className="mt-2 pe-0 ps-6 text-muted-foreground leading-8 text-pretty">
-                  {step.body}
-                </p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      {/* Tools overview — editorial rows, links to the full features page */}
-      <section className="border-t border-border" aria-labelledby="tools-title">
-        <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <h2 id="tools-title" className="text-xl md:text-2xl font-bold text-balance">
-              أدوات تعمل مع بعضها
-            </h2>
-            <ArrowLink href="/features">شاهد كل المميزات</ArrowLink>
-          </div>
-
-          <div className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
-            {TOOLS.map((tool) => (
-              <div key={tool.title} className="border-t border-border pt-4 space-y-2">
-                <h3 className="text-lg font-bold text-balance">{tool.title}</h3>
-                <p className="text-muted-foreground leading-7 text-pretty">{tool.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ preview */}
-      <section className="border-t border-border" aria-labelledby="faq-title">
+      {/* FAQ preview — three questions not already answered above */}
+      <section id="faq" className="scroll-mt-6" aria-labelledby="faq-title">
         <div className="container mx-auto max-w-5xl px-6 py-12 md:py-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <h2 id="faq-title" className="text-xl md:text-2xl font-bold text-balance">
@@ -366,7 +372,7 @@ export default function HomePage() {
       {/* Closing CTA */}
       <section className="border-t border-border">
         <div className="container mx-auto max-w-6xl px-6 py-10 md:py-12 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <h2 className="text-xl md:text-2xl font-bold text-balance">
+          <h2 className="text-2xl md:text-3xl font-bold leading-snug text-balance">
             جاهز ترتّب حلقتك؟
           </h2>
           <div className="shrink-0">

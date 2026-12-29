@@ -98,7 +98,6 @@ export default function SignUpPage() {
         // Email confirmation required: stay here and say so instead of
         // silently bouncing to login.
         const doneEmail = (result as any).email || email
-        if ((result as any).resent) setResendOk(true)
         setConfirmedEmail(doneEmail)
         try {
           localStorage.setItem(resendKey(doneEmail), String(Date.now()))

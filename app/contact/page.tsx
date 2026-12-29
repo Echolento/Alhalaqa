@@ -62,7 +62,7 @@ export default function ContactPage() {
               <h2 id="before-title" className="text-xl font-bold">
                 قبل أن تراسلنا
               </h2>
-              <p className="max-w-2xl text-muted-foreground leading-8">
+              <p className="max-w-[65ch] text-muted-foreground leading-8 text-pretty">
                 قد تجد إجابتك جاهزة دون انتظار. راجع{' '}
                 <ArrowLink href="/faq">الأسئلة الشائعة</ArrowLink> للأسئلة المتكررة عن الحساب
                 والدفع والتذكيرات، أو تصفح{' '}
@@ -74,7 +74,7 @@ export default function ContactPage() {
               <h2 id="faster-title" className="text-xl font-bold">
                 كيف تسرّع الرد؟
               </h2>
-              <ul className="space-y-2.5 text-muted-foreground leading-8">
+              <ul className="max-w-[65ch] space-y-2.5 text-muted-foreground leading-8">
                 {[
                   'راسلنا من نفس البريد الإلكتروني المسجّل به حسابك.',
                   'اكتب بريد الحساب أو اسم الحلقة في بداية الرسالة.',
@@ -93,7 +93,7 @@ export default function ContactPage() {
               <h2 id="uses-title" className="text-xl font-bold">
                 فيمَ يمكننا مساعدتك؟
               </h2>
-              <p className="max-w-2xl text-muted-foreground leading-8">
+              <p className="max-w-[65ch] text-muted-foreground leading-8 text-pretty">
                 الدعم الفني واستعادة الحساب، وتصحيح بيانات الطلاب أو المدفوعات عند وجود خطأ،
                 وطلبات الخصوصية وحذف الحساب، والملاحظات والاقتراحات التي تساعدنا على تحسين الحلقة
                 لمعلمي القرآن.

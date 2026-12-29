@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TryCtaLink } from '@/components/try/try-cta'
 import type { FaqItem } from '@/lib/faq'
@@ -65,7 +65,7 @@ export function PageHero({
   )
 }
 
-/** Always-visible Q&A list: scannable for readers and crawlable for answer engines. */
+/** Always-visible Q&A list for short previews: scannable and crawlable. */
 export function FaqList({
   items,
   headingLevel = 'h2',
@@ -77,12 +77,34 @@ export function FaqList({
   return (
     <div className="border-t border-border">
       {items.map((item) => (
-        <section key={item.id} id={item.id} className="border-b border-border py-6">
-          <Heading className="text-lg md:text-xl font-bold text-balance">{item.question}</Heading>
-          <p className="mt-2.5 max-w-3xl text-muted-foreground leading-8 text-pretty">
+        <section key={item.id} id={item.id} className="border-b border-border py-5 md:py-6">
+          <Heading className="text-xl font-bold text-balance">{item.question}</Heading>
+          <p className="mt-2.5 max-w-[65ch] text-muted-foreground leading-8 text-pretty">
             {item.answer}
           </p>
         </section>
+      ))}
+    </div>
+  )
+}
+
+/** Collapsible FAQ list: questions stay scannable, answers open on demand. */
+export function FaqAccordion({ items }: { items: FaqItem[] }) {
+  return (
+    <div className="border-t border-border">
+      {items.map((item) => (
+        <details key={item.id} id={item.id} className="group border-b border-border">
+          <summary className="flex min-h-[56px] cursor-pointer list-none items-start justify-between gap-4 py-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+            <h3 className="text-xl font-bold text-balance">{item.question}</h3>
+            <ChevronDown
+              className="mt-1 h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden
+            />
+          </summary>
+          <p className="max-w-[65ch] pb-5 pe-8 text-muted-foreground leading-8 text-pretty">
+            {item.answer}
+          </p>
+        </details>
       ))}
     </div>
   )
@@ -121,9 +143,9 @@ export function ClosingCta({
   return (
     <section className="border-t border-border">
       <div className="container mx-auto max-w-5xl px-6 py-10 md:py-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="max-w-xl space-y-2">
-          <h2 className="text-xl md:text-2xl font-bold text-balance">{title}</h2>
-          <p className="text-muted-foreground leading-7">{line}</p>
+        <div className="max-w-[65ch] space-y-2">
+          <h2 className="text-2xl md:text-3xl font-bold leading-snug text-balance">{title}</h2>
+          <p className="max-w-[65ch] text-muted-foreground leading-7 text-pretty">{line}</p>
         </div>
         <div className="shrink-0">
           <CtaButtons />

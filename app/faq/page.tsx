@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { JsonLd } from '@/components/seo/json-ld'
-import { ClosingCta, FaqList, PageHero } from '@/components/marketing/page-parts'
+import { ClosingCta, FaqAccordion, PageHero } from '@/components/marketing/page-parts'
 import { MarketingShell } from '@/components/marketing/marketing-shell'
-import { FAQ_ITEMS } from '@/lib/faq'
+import { FAQ_ITEMS, faqGroups } from '@/lib/faq'
 import { FAQ_DESCRIPTION, FAQ_TITLE, pageMetadata } from '@/lib/seo'
 import {
   breadcrumbSchema,
@@ -23,6 +23,8 @@ const CRUMBS = [
 ]
 
 export default function FaqPage() {
+  const groups = faqGroups()
+
   return (
     <MarketingShell>
       <JsonLd
@@ -47,8 +49,22 @@ export default function FaqPage() {
       />
 
       <section className="container mx-auto max-w-5xl px-6 py-10 md:py-12">
-        <FaqList items={FAQ_ITEMS} />
-        <p className="mt-8 text-sm text-muted-foreground">
+        <div className="space-y-10 md:space-y-12">
+          {groups.map((group) => (
+            <section key={group.id} aria-labelledby={`faq-${group.id}-title`}>
+              <h2
+                id={`faq-${group.id}-title`}
+                className="text-base font-bold text-muted-foreground"
+              >
+                {group.title}
+              </h2>
+              <div className="mt-4">
+                <FaqAccordion items={group.items} />
+              </div>
+            </section>
+          ))}
+        </div>
+        <p className="mt-8 max-w-[65ch] text-sm text-muted-foreground">
           لديك سؤال آخر؟{' '}
           <Link href="/contact" className="rounded-sm text-primary hover:underline">
             تواصل معنا

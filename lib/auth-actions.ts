@@ -15,6 +15,7 @@ import {
   sendSignupConfirmation,
   type SendSignupConfirmationResult,
 } from './signup-confirmation'
+import { checkSignupRateLimit, getClientIp } from './signup-rate-limit'
 
 /**
  * Prefer the actual request host over env vars. NEXT_PUBLIC_SITE_URL on
@@ -34,6 +35,14 @@ async function getRequestSiteUrl(): Promise<string> {
     // fall through to env-based URL
   }
   return getSiteUrl()
+}
+
+async function getRequestIp(): Promise<string> {
+  try {
+    return getClientIp(await headers())
+  } catch {
+    return 'unknown'
+  }
 }
 
 function translateAuthError(message: string): string {
@@ -129,6 +138,11 @@ export async function signUp(formData: FormData) {
     return { error: passwordError }
   }
 
+  const ipLimit = checkSignupRateLimit('signup', await getRequestIp())
+  if (!ipLimit.allowed) {
+    return { error: translateAuthError('Rate limit exceeded') }
+  }
+
   const siteUrl = await getRequestSiteUrl()
 
   try {
@@ -161,12 +175,18 @@ export async function signUp(formData: FormData) {
 /**
  * Resend the signup confirmation / sign-in link. The 5-minute cooldown is
  * enforced client-side (see signup page); the server keeps a short best-effort
- * per-email guard before calling Resend.
+ * per-email guard before calling Resend plus a per-IP throttle before any
+ * Supabase admin call.
  */
 export async function resendSignupEmail(email: string) {
   const clean = String(email || '').trim().toLowerCase()
   if (!EMAIL_RE.test(clean)) {
     return { error: 'بريد إلكتروني غير صالح' }
+  }
+
+  const ipLimit = checkSignupRateLimit('resend', await getRequestIp())
+  if (!ipLimit.allowed) {
+    return { error: translateAuthError('Rate limit exceeded') }
   }
 
   const siteUrl = await getRequestSiteUrl()

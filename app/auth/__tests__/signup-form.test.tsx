@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const signUpMock = vi.fn()
 const resendMock = vi.fn()
@@ -87,5 +87,29 @@ describe('SignUpPage submission recovery', () => {
       expect(screen.getByText('تحقق من بريدك الإلكتروني')).toBeInTheDocument()
     })
     expect(screen.getByText('amina@example.com')).toBeInTheDocument()
+  })
+
+  it('times out a hanging action after 20 seconds and re-enables the button', async () => {
+    vi.useFakeTimers()
+    try {
+      signUpMock.mockReturnValue(new Promise(() => {}))
+
+      const SignUpPage = (await import('@/app/auth/signup/page')).default
+      render(<SignUpPage />)
+      await fillForm()
+
+      const submit = screen.getByRole('button', { name: /إنشاء حساب معلم/ })
+      fireEvent.click(submit)
+      expect(submit).toBeDisabled()
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000)
+      })
+
+      expect(screen.getByText(/تعذّر الاتصال بالخادم/)).toBeInTheDocument()
+      expect(submit).not.toBeDisabled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

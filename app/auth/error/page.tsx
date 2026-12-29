@@ -20,9 +20,9 @@ export const metadata: Metadata = pageMetadata({
 export default async function AuthErrorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reason?: string; next?: string }>
+  searchParams: Promise<{ reason?: string; next?: string; type?: string }>
 }) {
-  const { reason, next } = await searchParams
+  const { reason, next, type } = await searchParams
   // A used/expired one-time link is the common, recoverable case: the newest
   // email invalidates older ones and each link works only once.
   const expiredLink = reason === 'confirm_failed'
@@ -30,17 +30,21 @@ export default async function AuthErrorPage({
   // NOT the teacher password-reset. Never send a parent to "reset password".
   const isPayerFlow =
     typeof next === 'string' && (next.startsWith('/pay') || next.startsWith('/claim'))
-  // Payers retry from their own entry on the PAY subdomain. A failed signup
-  // confirmation link must not send a new teacher to password reset — they need
-  // a fresh confirmation email, which the signup flow now issues.
+  // Password-recovery links (type=recovery or next=/auth/update-password) retry
+  // by requesting a fresh reset link. A failed signup confirmation link must
+  // not send a new teacher to password reset — they need a fresh confirmation
+  // email, which the signup flow now issues.
+  const isRecoveryFlow =
+    type === 'recovery' ||
+    (typeof next === 'string' && next.startsWith('/auth/update-password'))
   const retryHref = isPayerFlow
     ? `${PAY_ENTRY_URL}${next && next.startsWith('/') ? next : ''}`
-    : expiredLink
+    : expiredLink && !isRecoveryFlow
       ? '/auth/signup'
       : '/auth/forgot-password'
   const retryLabel = isPayerFlow
     ? 'العودة والمحاولة من جديد'
-    : expiredLink
+    : expiredLink && !isRecoveryFlow
       ? 'إعادة إرسال رابط التأكيد'
       : 'طلب رابط جديد'
 
@@ -59,7 +63,9 @@ export default async function AuthErrorPage({
               {expiredLink
                 ? isPayerFlow
                   ? 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو اطلب رابطاً جديداً.'
-                  : 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو أعد إدخال بريدك لإرسال رابط تأكيد جديد.'
+                  : isRecoveryFlow
+                    ? 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو اطلب رابطاً جديداً.'
+                    : 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو أعد إدخال بريدك لإرسال رابط تأكيد جديد.'
                 : 'حدث خطأ أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى.'}
             </CardDescription>
           </div>

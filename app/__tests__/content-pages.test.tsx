@@ -9,7 +9,7 @@ import GuidesPage from '@/app/guides/page'
 import TuitionTrackingPage from '@/app/guides/tuition-tracking/page'
 import PaymentRemindersPage from '@/app/guides/payment-reminders/page'
 import ImportContactsPage from '@/app/guides/import-contacts/page'
-import { FAQ_ITEMS, homeFaqItems } from '@/lib/faq'
+import { FAQ_ITEMS, faqGroups, homeFaqItems } from '@/lib/faq'
 import { GUIDES } from '@/lib/guides'
 
 function jsonLdNodes(container: HTMLElement) {
@@ -30,8 +30,12 @@ describe('Phase 1 public content pages', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('كل معلم قرآن يستحق')
     expect(screen.getByRole('heading', { name: 'ما هي الحلقة؟' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'كيف تعمل الحلقة؟' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'أدوات تعمل مع بعضها' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'كل حاجة في مكان واحد' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'أسئلة يتكرر السؤال عنها' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'أدوات تعمل مع بعضها' })).toBeNull()
+    // The folded tools band contributes its unique items to the capabilities band.
+    expect(screen.getByText('إيصالات واضحة قابلة للمراجعة')).toBeInTheDocument()
+    expect(screen.getByText('يعمل كتطبيق على هاتفك')).toBeInTheDocument()
 
     // In-page links and the footer keep every public page one click away.
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'))
@@ -42,25 +46,45 @@ describe('Phase 1 public content pages', () => {
     expect(screen.queryByRole('navigation', { name: 'التنقل الرئيسي' })).toBeNull()
     expect(screen.getByRole('navigation', { name: 'المنتج' })).toBeInTheDocument()
 
-    // Only the six homepage preview questions appear on the homepage.
+    // Only the three homepage preview questions appear; the definition stays above.
+    expect(homeFaqItems()).toHaveLength(3)
     for (const item of homeFaqItems()) {
       expect(screen.getByText(item.question)).toBeInTheDocument()
     }
+    expect(screen.queryByText('ما هي منصة الحلقة؟')).toBeNull()
     expect(screen.queryByText('كيف أضيف طلابي إلى الحلقة؟')).toBeNull()
+
+    // Mobile in-page index points at sections already on the page.
+    const index = screen.getByRole('navigation', { name: 'فهرس الصفحة' })
+    const indexLinks = Array.from(index.querySelectorAll('a')).map(
+      (a) => a.getAttribute('href') ?? ''
+    )
+    expect(indexLinks).toEqual(['#features', '#how-it-works', '#faq'])
+    for (const href of indexLinks) {
+      expect(container.querySelector(href)).not.toBeNull()
+    }
 
     const nodes = jsonLdNodes(container)
     expect(nodes.some((node) => node['@type'] === 'SoftwareApplication')).toBe(true)
     expect(nodes.some((node) => node['@type'] === 'FAQPage')).toBe(false)
   })
 
-  it('renders the full FAQ page with FAQPage schema matching the visible answers', () => {
+  it('renders the full FAQ page with grouped collapsed answers and matching schema', () => {
     const { container } = render(<FaqPage />)
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('الأسئلة الشائعة')
+    for (const group of faqGroups()) {
+      expect(screen.getByRole('heading', { name: group.title })).toBeInTheDocument()
+    }
+    expect(faqGroups().flatMap((group) => group.items)).toHaveLength(FAQ_ITEMS.length)
     for (const item of FAQ_ITEMS) {
       expect(screen.getByRole('heading', { name: item.question })).toBeInTheDocument()
       expect(screen.getByText(item.answer)).toBeInTheDocument()
     }
+    // Every answer is collapsed behind its question by default.
+    const details = Array.from(container.querySelectorAll('details'))
+    expect(details).toHaveLength(FAQ_ITEMS.length)
+    expect(details.every((detail) => !detail.open)).toBe(true)
 
     const nodes = jsonLdNodes(container)
     const faq = nodes.find((node) => node['@type'] === 'FAQPage')

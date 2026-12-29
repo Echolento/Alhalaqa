@@ -56,7 +56,7 @@ export default function GuidesPage() {
                   {guide.heading}
                 </Link>
               </h2>
-              <p className="mt-3 max-w-3xl text-muted-foreground leading-8 text-pretty">
+              <p className="mt-3 max-w-[65ch] text-muted-foreground leading-8 text-pretty">
                 {guide.lead}
               </p>
               <div className="mt-4">

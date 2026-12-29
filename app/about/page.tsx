@@ -71,7 +71,7 @@ export default function AboutPage() {
             <h2 id="why-title" className="text-xl md:text-2xl font-bold leading-snug text-balance">
               لماذا أنشأنا الحلقة؟
             </h2>
-            <div className="space-y-4 text-muted-foreground leading-8">
+            <div className="max-w-[65ch] space-y-4 text-muted-foreground leading-8">
               <p>
                 معلم القرآن الذي يدير حلقته الخاصة يتولى أكثر من مهمة: يعلّم، يتابع الطلاب،
                 ويتواصل مع أولياء الأمور حول الاشتراكات. غالباً ما تتوزع هذه المتابعة بين رسائل
@@ -93,7 +93,7 @@ export default function AboutPage() {
             <h2 id="offer-title" className="text-xl md:text-2xl font-bold leading-snug text-balance">
               ماذا تقدم الحلقة؟
             </h2>
-            <div className="space-y-4 text-muted-foreground leading-8">
+            <div className="max-w-[65ch] space-y-4 text-muted-foreground leading-8">
               <p>
                 تقدم الحلقة أدوات مترابطة تغطي رحلة المستحقات من أولها إلى آخرها، يمكنك قراءة
                 التفاصيل الكاملة عنها في{' '}
@@ -126,11 +126,11 @@ export default function AboutPage() {
             <h2 id="principles-title" className="text-xl md:text-2xl font-bold leading-snug text-balance">
               كيف نصمم الحلقة؟
             </h2>
-            <div className="space-y-6">
+            <div className="max-w-[65ch] space-y-6">
               {PRINCIPLES.map((principle) => (
                 <div key={principle.title} className="space-y-1.5">
                   <h3 className="font-bold text-foreground">{principle.title}</h3>
-                  <p className="text-muted-foreground leading-8">{principle.body}</p>
+                  <p className="max-w-[65ch] text-muted-foreground leading-8 text-pretty">{principle.body}</p>
                 </div>
               ))}
             </div>
@@ -143,7 +143,7 @@ export default function AboutPage() {
             <h2 id="contact-title" className="text-xl md:text-2xl font-bold leading-snug text-balance">
               تواصل معنا
             </h2>
-            <div className="space-y-4 text-muted-foreground leading-8">
+            <div className="max-w-[65ch] space-y-4 text-muted-foreground leading-8">
               <p>
                 هل لديك سؤال أو ملاحظة أو اقتراح؟ نقرأ رسائلك على{' '}
                 <a

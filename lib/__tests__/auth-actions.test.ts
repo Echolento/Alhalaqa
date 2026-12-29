@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { resetSignupRateLimit, SIGNUP_RATE_LIMIT_MAX } from '@/lib/signup-rate-limit'
 
 function createBuilder() {
   const builder: Record<string, any> = {
@@ -29,9 +30,14 @@ const mockSupabase = {
 }
 
 const mockSendSignupConfirmation = vi.fn()
+const mockHeaders = vi.fn(async () => new Headers({ 'x-forwarded-for': '203.0.113.10' }))
 
 vi.mock('@/lib/signup-confirmation', () => ({
   sendSignupConfirmation: (...args: any[]) => mockSendSignupConfirmation(...args),
+}))
+
+vi.mock('next/headers', () => ({
+  headers: () => mockHeaders(),
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -78,6 +84,8 @@ function createFormData(values: Record<string, string>): FormData {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  resetSignupRateLimit()
+  mockHeaders.mockResolvedValue(new Headers({ 'x-forwarded-for': '203.0.113.10' }))
   mockSendSignupConfirmation.mockResolvedValue({ ok: true, type: 'signup' })
   mockSupabase.auth.getUser.mockResolvedValue({
     data: { user: { id: 'user-1' } },
@@ -203,6 +211,31 @@ describe('signUp', () => {
     expect((result as { error?: string }).error).toContain('رقم')
     expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
   })
+
+  it('throttles repeated signup posts from one IP before creating anything', async () => {
+    const { signUp } = await import('@/lib/auth-actions')
+    for (let i = 0; i < SIGNUP_RATE_LIMIT_MAX; i += 1) {
+      const allowed = await signUp(
+        createFormData({
+          email: `teacher${i}@example.com`,
+          password: 'Password123!',
+          fullName: 'Test',
+        }),
+      )
+      expect(allowed).toEqual({
+        success: true,
+        needsEmailConfirm: true,
+        email: `teacher${i}@example.com`,
+      })
+    }
+    mockSendSignupConfirmation.mockClear()
+
+    const blocked = await signUp(
+      createFormData({ email: 'teacher5@example.com', password: 'Password123!', fullName: 'Test' }),
+    )
+    expect((blocked as { error?: string }).error).toContain('طلبات كثيرة جداً')
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
+  })
 })
 
 describe('resendSignupEmail', () => {
@@ -246,6 +279,19 @@ describe('resendSignupEmail', () => {
     const { resendSignupEmail } = await import('@/lib/auth-actions')
     const result = await resendSignupEmail('test@example.com')
     expect((result as { error?: string }).error).toContain('تعذّر إرسال رسالة التأكيد')
+  })
+
+  it('throttles repeated resend posts from one IP', async () => {
+    const { resendSignupEmail } = await import('@/lib/auth-actions')
+    for (let i = 0; i < SIGNUP_RATE_LIMIT_MAX; i += 1) {
+      const allowed = await resendSignupEmail(`teacher${i}@example.com`)
+      expect(allowed).toEqual({ success: true })
+    }
+    mockSendSignupConfirmation.mockClear()
+
+    const blocked = await resendSignupEmail('teacher5@example.com')
+    expect((blocked as { error?: string }).error).toContain('طلبات كثيرة جداً')
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
   })
 })
 

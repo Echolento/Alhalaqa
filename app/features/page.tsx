@@ -42,7 +42,9 @@ function FeatureSection({
       >
         {title}
       </h2>
-      <div className="space-y-4 text-muted-foreground leading-8">{children}</div>
+      <div className="max-w-[65ch] space-y-4 text-muted-foreground leading-8 [&>p]:max-w-[65ch]">
+        {children}
+      </div>
     </section>
   )
 }

@@ -290,7 +290,7 @@ describe('Phase 1 content SEO', () => {
           entry.acceptedAnswer.text === FAQ_ITEMS[index].answer
       )
     ).toBe(true)
-    expect(homeFaqItems()).toHaveLength(6)
+    expect(homeFaqItems()).toHaveLength(3)
     expect(new Set(FAQ_ITEMS.map((item) => item.id)).size).toBe(FAQ_ITEMS.length)
   })
 
