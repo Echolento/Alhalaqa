@@ -4,9 +4,22 @@ import robots from '@/app/robots'
 import sitemap from '@/app/sitemap'
 import { metadata as installMetadata } from '@/app/install/page'
 import { metadata as loginLayoutMetadata } from '@/app/auth/login/layout'
+import { metadata as welcomeLayoutMetadata } from '@/app/welcome/layout'
 import { JsonLd } from '@/components/seo/json-ld'
+import { FAQ_ITEMS, homeFaqItems } from '@/lib/faq'
+import { GUIDES, guideBySlug } from '@/lib/guides'
 import {
+  ABOUT_DESCRIPTION,
+  ABOUT_TITLE,
   CONTACT_EMAIL,
+  CONTACT_DESCRIPTION,
+  CONTACT_TITLE,
+  FEATURES_DESCRIPTION,
+  FEATURES_TITLE,
+  FAQ_DESCRIPTION,
+  FAQ_TITLE,
+  GUIDES_DESCRIPTION,
+  GUIDES_TITLE,
   HOME_DESCRIPTION,
   HOME_TITLE,
   PRIVACY_DESCRIPTION,
@@ -21,6 +34,9 @@ import {
   pageMetadata,
 } from '@/lib/seo'
 import {
+  articleSchema,
+  breadcrumbSchema,
+  faqPageSchema,
   homePageGraph,
   organizationSchema,
   siteGraph,
@@ -46,12 +62,20 @@ describe('SEO foundation', () => {
     }>
     expect(entries.map((entry) => entry.url)).toEqual([
       canonicalUrl('/'),
+      canonicalUrl('/features'),
       canonicalUrl('/try'),
+      canonicalUrl('/faq'),
+      canonicalUrl('/guides'),
+      canonicalUrl('/guides/tuition-tracking'),
+      canonicalUrl('/guides/payment-reminders'),
+      canonicalUrl('/guides/import-contacts'),
+      canonicalUrl('/about'),
+      canonicalUrl('/contact'),
       canonicalUrl('/privacy'),
       canonicalUrl('/terms'),
     ])
     for (const privatePath of ['/pay', '/claim', '/auth/login', '/install', '/dashboard']) {
-      expect(entries.some((entry) => entry.url.includes(privatePath))).toBe(false)
+      expect(entries.some((entry) => entry.url === canonicalUrl(privatePath))).toBe(false)
     }
     expect(entries.every((entry) => entry.changeFrequency && typeof entry.priority === 'number')).toBe(true)
   })
@@ -132,6 +156,12 @@ describe('SEO foundation', () => {
     expect(meta.robots).toEqual({ index: false, follow: true })
   })
 
+  it('marks onboarding routes noindex so blocked URLs cannot surface with homepage metadata', () => {
+    const meta = welcomeLayoutMetadata as any
+    expect(meta.title.absolute).toBe('إعداد الحلقة | الحلقة')
+    expect(meta.robots).toEqual({ index: false, follow: true })
+  })
+
   it('keeps primary page titles and descriptions in the target ranges', () => {
     expect(HOME_TITLE.length).toBeGreaterThanOrEqual(50)
     expect(HOME_TITLE.length).toBeLessThanOrEqual(60)
@@ -170,7 +200,7 @@ describe('JSON-LD structured data', () => {
     expect(app['@type']).toBe('SoftwareApplication')
     expect(app.operatingSystem).toBe('Web')
     expect(app.featureList).toContain('رابط دفع لكل ولي أمر مع رفع الإيصال')
-    expect(app.featureList).toContain('تذكيرات تلقائية قبل الموعد وبعده')
+    expect(app.featureList).toContain('تذكيرات تلقائية من يوم الاستحقاق وتذكير يدوي عبر واتساب')
     // No invented ratings, review counts, or prices.
     expect(app).not.toHaveProperty('offers')
     expect(app).not.toHaveProperty('aggregateRating')
@@ -209,5 +239,78 @@ describe('JSON-LD structured data', () => {
     expect(script!.innerHTML).toContain('\\u003c/script>')
     expect(script!.innerHTML).not.toContain('</script>')
     expect(JSON.parse(script!.innerHTML)).toEqual(payload)
+  })
+})
+
+describe('Phase 1 content SEO', () => {
+  it('keeps every new page title and description in the target ranges', () => {
+    const pages = [
+      { name: 'features', title: FEATURES_TITLE, description: FEATURES_DESCRIPTION },
+      { name: 'faq', title: FAQ_TITLE, description: FAQ_DESCRIPTION },
+      { name: 'about', title: ABOUT_TITLE, description: ABOUT_DESCRIPTION },
+      { name: 'contact', title: CONTACT_TITLE, description: CONTACT_DESCRIPTION },
+      { name: 'guides', title: GUIDES_TITLE, description: GUIDES_DESCRIPTION },
+      ...GUIDES.map((guide) => ({
+        name: guide.slug,
+        title: guide.title,
+        description: guide.description,
+      })),
+    ]
+
+    for (const page of pages) {
+      expect(page.title.length, `${page.name} title`).toBeGreaterThanOrEqual(50)
+      expect(page.title.length, `${page.name} title`).toBeLessThanOrEqual(60)
+      expect(page.description.length, `${page.name} description`).toBeGreaterThanOrEqual(150)
+      expect(page.description.length, `${page.name} description`).toBeLessThanOrEqual(160)
+    }
+  })
+
+  it('builds FAQPage schema from exactly the visible questions and answers', () => {
+    const schema = faqPageSchema(FAQ_ITEMS) as any
+    expect(schema['@type']).toBe('FAQPage')
+    expect(schema.url).toBe(canonicalUrl('/faq'))
+    expect(schema.mainEntity).toHaveLength(FAQ_ITEMS.length)
+    expect(
+      schema.mainEntity.every(
+        (entry: any, index: number) =>
+          entry['@type'] === 'Question' &&
+          entry.name === FAQ_ITEMS[index].question &&
+          entry.acceptedAnswer['@type'] === 'Answer' &&
+          entry.acceptedAnswer.text === FAQ_ITEMS[index].answer
+      )
+    ).toBe(true)
+    expect(homeFaqItems()).toHaveLength(6)
+    expect(new Set(FAQ_ITEMS.map((item) => item.id)).size).toBe(FAQ_ITEMS.length)
+  })
+
+  it('builds ordered breadcrumbs that mirror the visible trail', () => {
+    const schema = breadcrumbSchema([
+      { name: 'الرئيسية', path: '/' },
+      { name: 'دليل المعلم', path: '/guides' },
+      { name: 'دليل تجريبي', path: '/guides/tuition-tracking' },
+    ]) as any
+    expect(schema['@type']).toBe('BreadcrumbList')
+    expect(schema.itemListElement.map((item: any) => item.position)).toEqual([1, 2, 3])
+    expect(schema.itemListElement[0].item).toBe(canonicalUrl('/'))
+    expect(schema.itemListElement[2].item).toBe(canonicalUrl('/guides/tuition-tracking'))
+  })
+
+  it('builds Article schema with real dates and the organization as author', () => {
+    const guide = guideBySlug('tuition-tracking')
+    const article = articleSchema({
+      slug: guide.slug,
+      headline: guide.heading,
+      description: guide.description,
+      publishedAt: guide.publishedAt,
+      updatedAt: guide.updatedAt,
+    }) as any
+    expect(article['@type']).toBe('Article')
+    expect(article.headline).toBe(guide.heading)
+    expect(article.datePublished).toBe('2026-12-29')
+    expect(article.author).toEqual({ '@id': `${SITE_URL}/#organization` })
+    expect(article.mainEntityOfPage).toEqual({
+      '@id': `${canonicalUrl('/guides/tuition-tracking')}#webpage`,
+    })
+    expect(article).not.toHaveProperty('offers')
   })
 })

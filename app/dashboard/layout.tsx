@@ -1,9 +1,15 @@
 import React from "react"
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
 import { DashboardHeader } from '@/components/dashboard/header'
 import { TryClaimBridge } from '@/components/try/claim-bridge'
+
+export const metadata: Metadata = {
+  title: { absolute: 'لوحة المعلم | الحلقة' },
+  robots: { index: false, follow: true },
+}
 
 export default async function DashboardLayout({
   children,

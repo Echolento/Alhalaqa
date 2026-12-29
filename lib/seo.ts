@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { GUIDES, guidePath } from '@/lib/guides'
 
 /**
  * Canonical site URL. Production serves the www host (the bare domain
@@ -27,11 +28,36 @@ export const CONTACT_EMAIL = 'hello@alhalaqa.com'
 export const HOME_TITLE =
   'الحلقة | برنامج متابعة مدفوعات معلمي القرآن وإدارة الطلاب'
 export const HOME_DESCRIPTION =
-  'الحلقة منصة عربية لمعلمي القرآن لمتابعة المستحقات المالية: استورد طلابك من هاتفك، أرسل رابط دفع لكل ولي أمر، وفعّل التذكيرات التلقائية قبل الموعد وبعده.'
+  'الحلقة منصة عربية لمعلمي القرآن لمتابعة المستحقات المالية: استورد طلابك من هاتفك، أرسل رابط دفع لكل ولي أمر، وفعّل التذكيرات التلقائية من يوم الاستحقاق.'
 
 export const TRY_TITLE = 'جرّب الحلقة بحلقتك | إدارة الطلاب ومتابعة المستحقات'
 export const TRY_DESCRIPTION =
   'جرّب الحلقة في ثلاث خطوات بدون تسجيل: أضف طلابك أولاً، حدّد قيمة الاشتراك، وشاهد حالة الدفع والمستحقات مباشرة، ثم احفظ حلقتك بحساب مجاني عندما تكون جاهزاً.'
+
+export const FEATURES_TITLE =
+  'مميزات الحلقة | إدارة طلاب القرآن ومتابعة المدفوعات'
+export const FEATURES_DESCRIPTION =
+  'تعرّف على مميزات الحلقة لمعلمي القرآن: إدارة الطلاب والاشتراكات، رابط دفع خاص بكل ولي أمر، مراجعة الإيصالات، تذكيرات تلقائية وتطبيق قابل للتثبيت على الهاتف.'
+
+export const FAQ_TITLE =
+  'الأسئلة الشائعة عن الحلقة | إجابات واضحة لمعلمي القرآن'
+export const FAQ_DESCRIPTION =
+  'إجابات واضحة عن الحلقة: كيف تجرّبها بدون تسجيل، تضيف طلابك، يدفع ولي الأمر، تراجع الإيصالات، تصل التذكيرات، وتحمي بياناتك. كل ما يحتاجه معلم القرآن قبل البدء.'
+
+export const ABOUT_TITLE =
+  'عن الحلقة | أدوات عملية هادئة تساعد معلمي القرآن الكريم'
+export const ABOUT_DESCRIPTION =
+  'تعرّف على منصة الحلقة: لماذا أنشأناها لمعلمي القرآن الكريم، وكيف نجمع إدارة الطلاب ومتابعة المستحقات في مكان واحد يحترم وقت المعلم وخصوصية بياناته بوضوح.'
+
+export const CONTACT_TITLE =
+  'تواصل معنا | فريق منصة الحلقة لمعلمي القرآن الكريم'
+export const CONTACT_DESCRIPTION =
+  'عندك سؤال عن الحلقة أو مشكلة في حسابك أو اقتراح لتطوير المنصة؟ تواصل مع فريق الحلقة عبر البريد الإلكتروني، وأرسل بريد حسابك ووصف المشكلة لنقدر نساعدك بسرعة.'
+
+export const GUIDES_TITLE =
+  'دليل المعلم | مقالات لتنظيم حلقة القرآن ومستحقاتها'
+export const GUIDES_DESCRIPTION =
+  'أدلة عملية لمعلمي القرآن: كيف تنظّم مستحقات الحلقة، تكتب تذكير دفع مهذباً لولي الأمر، وتستورد طلابك من جهات اتصال هاتفك خطوة بخطوة مع بدائل تناسب جهازك.'
 
 export const PRIVACY_TITLE = 'سياسة الخصوصية | الحلقة'
 export const PRIVACY_DESCRIPTION =
@@ -67,7 +93,17 @@ export const DEFAULT_KEYWORDS = [
 /** Public, indexable pages listed in the XML sitemap. */
 export const SITEMAP_PAGES = [
   { path: '/', changeFrequency: 'weekly', priority: 1 },
+  { path: '/features', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/try', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/faq', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/guides', changeFrequency: 'monthly', priority: 0.7 },
+  ...GUIDES.map((guide) => ({
+    path: guidePath(guide.slug),
+    changeFrequency: 'monthly' as const,
+    priority: 0.6,
+  })),
+  { path: '/about', changeFrequency: 'yearly', priority: 0.4 },
+  { path: '/contact', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/privacy', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/terms', changeFrequency: 'yearly', priority: 0.2 },
 ] as const
