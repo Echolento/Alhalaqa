@@ -11,6 +11,10 @@ import { extractInstapayHandle, validateInstapayLink } from './instapay'
 import { logActivity } from './log-activity'
 import { getSiteUrl, authRedirectOrigin } from './auth-redirect'
 import { normalizeFrequency, normalizeWeekday } from './billing-period'
+import {
+  sendSignupConfirmation,
+  type SendSignupConfirmationResult,
+} from './signup-confirmation'
 
 /**
  * Prefer the actual request host over env vars. NEXT_PUBLIC_SITE_URL on
@@ -44,10 +48,17 @@ function translateAuthError(message: string): string {
     'Email link is invalid or expired': 'رابط البريد الإلكتروني غير صالح أو منتهي الصلاحية',
     'User not found': 'المستخدم غير موجود',
     'Weak password': 'كلمة المرور ضعيفة جداً',
+    'Password is known to be weak and easy to guess, please pick a stronger password.':
+      'كلمة المرور ضعيفة جداً، اختر كلمة مرور أقوى',
     'New password should be different from the old password': 'كلمة المرور الجديدة يجب أن تختلف عن القديمة',
+    'Error sending confirmation email': 'تعذّر إرسال رسالة التأكيد الآن. حاول مرة أخرى بعد قليل.',
+    'Unable to validate email address: invalid format': 'البريد الإلكتروني غير صالح',
   }
   if (map[message]) return map[message]
   const lower = (message || '').toLowerCase()
+  if (lower.includes('error sending') || lower.includes('smtp') || lower.includes('send email')) {
+    return 'تعذّر إرسال الرسالة الآن. حاول مرة أخرى بعد قليل.'
+  }
   if (lower.includes('rate limit') || lower.includes('too many') || lower.includes('too many requests')) {
     return 'طلبات كثيرة جداً — انتظر 5 دقائق ثم حاول مجدداً'
   }
@@ -87,12 +98,31 @@ function validatePasswordStrength(password: string): string | null {
   return null
 }
 
-export async function signUp(formData: FormData) {
-  const supabase = await createClient()
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-  const email = formData.get('email') as string
-  const password = formData.get('password') as string
-  const fullName = formData.get('fullName') as string
+function signupFailureMessage(result: Extract<SendSignupConfirmationResult, { ok: false }>): string {
+  if (result.code === 'cooldown') return 'انتظر دقيقة قبل طلب رسالة جديدة.'
+  if (result.code === 'not_found') {
+    return 'لا يوجد حساب بهذا البريد الإلكتروني. أنشئ حساباً جديداً أولاً.'
+  }
+  if (result.code === 'link_failed') {
+    if (result.detail) {
+      const translated = translateAuthError(result.detail)
+      if (translated !== result.detail) return translated
+    }
+    return 'تعذّر إنشاء الحساب الآن. تحقق من البيانات وحاول مرة أخرى.'
+  }
+  return 'تعذّر إرسال رسالة التأكيد الآن. حاول مرة أخرى بعد قليل، أو تواصل معنا إذا استمرت المشكلة.'
+}
+
+export async function signUp(formData: FormData) {
+  const email = String(formData.get('email') ?? '').trim().toLowerCase()
+  const password = String(formData.get('password') ?? '')
+  const fullName = String(formData.get('fullName') ?? '').trim()
+
+  if (!EMAIL_RE.test(email)) {
+    return { error: 'بريد إلكتروني غير صالح' }
+  }
 
   const passwordError = validatePasswordStrength(password)
   if (passwordError) {
@@ -101,80 +131,66 @@ export async function signUp(formData: FormData) {
 
   const siteUrl = await getRequestSiteUrl()
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-        emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ||
-          `${siteUrl}/welcome`,
-        data: {
-        full_name: fullName,
-        role: 'teacher',
-      },
-    },
-  })
+  try {
+    // Supabase mints the user + one-time link; our Resend account delivers it.
+    // This keeps signup independent of Supabase's own SMTP, which was failing
+    // with "Error sending confirmation email".
+    const result = await sendSignupConfirmation({
+      mode: 'signup',
+      email,
+      password,
+      fullName,
+      siteUrl,
+    })
 
-  if (error) {
-    const isEmailTaken = error.message?.toLowerCase().includes('already registered')
-    if (isEmailTaken) {
-      // Unconfirmed address re-signing up: skip the login dead-end (login
-      // rejects unconfirmed emails) — re-send the confirmation to the
-      // CURRENT host instead and land back on the check-email panel.
-      // A failed resend is surfaced, never swallowed as success.
-      const siteUrl = await getRequestSiteUrl()
-      const { error: resendError } = await supabase.auth.resend({
-        type: 'signup',
-        email,
-        options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ||
-            `${siteUrl}/welcome`,
-        },
-      })
-      if (resendError) {
-        return { error: translateAuthError(resendError.message), emailTaken: true }
+    if (!result.ok) {
+      console.error('[auth/signup] confirmation email failed:', result.code, result.detail || '')
+      if (result.code === 'already_registered' || result.code === 'already_confirmed') {
+        return { error: translateAuthError('User already registered'), emailTaken: true }
       }
-      return { success: true, needsEmailConfirm: true, email, resent: true }
+      return { error: signupFailureMessage(result) }
     }
-    return { error: translateAuthError(error.message) }
-  }
 
-  if (data.session) {
-    revalidatePath('/', 'layout')
-    redirect('/welcome')
+    return { success: true, needsEmailConfirm: true, email }
+  } catch (err: any) {
+    console.error('[auth/signup] unexpected failure:', err?.message || 'unknown')
+    return { error: signupFailureMessage({ ok: false, code: 'send_failed' }) }
   }
-
-  return { success: true, needsEmailConfirm: true, email }
 }
 
 /**
- * Resend the signup confirmation email. The 5-minute cooldown is enforced
- * client-side (see signup page); Supabase applies its own rate limits too,
- * surfaced here in Arabic.
+ * Resend the signup confirmation / sign-in link. The 5-minute cooldown is
+ * enforced client-side (see signup page); the server keeps a short best-effort
+ * per-email guard before calling Resend.
  */
 export async function resendSignupEmail(email: string) {
-  const supabase = await createClient()
-
-  const clean = (email || '').trim().toLowerCase()
-  if (!clean || !clean.includes('@')) {
+  const clean = String(email || '').trim().toLowerCase()
+  if (!EMAIL_RE.test(clean)) {
     return { error: 'بريد إلكتروني غير صالح' }
   }
 
   const siteUrl = await getRequestSiteUrl()
 
-  const { error } = await supabase.auth.resend({
-    type: 'signup',
-    email: clean,
-    options: {
-      emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ||
-        `${siteUrl}/auth/callback`,
-    },
-  })
+  try {
+    const result = await sendSignupConfirmation({
+      mode: 'resend',
+      email: clean,
+      siteUrl,
+    })
 
-  if (error) {
-    return { error: translateAuthError(error.message) }
+    if (!result.ok) {
+      console.error('[auth/resend] confirmation email failed:', result.code, result.detail || '')
+      if (result.code === 'already_confirmed' || result.code === 'already_registered') {
+        return { error: translateAuthError('already confirmed') }
+      }
+      return { error: signupFailureMessage(result) }
+    }
+
+    return { success: true }
+  } catch (err: any) {
+    console.error('[auth/resend] unexpected failure:', err?.message || 'unknown')
+    return { error: signupFailureMessage({ ok: false, code: 'send_failed' }) }
   }
-
-  return { success: true }
 }
 
 export async function signIn(formData: FormData) {

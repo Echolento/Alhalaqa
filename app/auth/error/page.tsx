@@ -30,12 +30,19 @@ export default async function AuthErrorPage({
   // NOT the teacher password-reset. Never send a parent to "reset password".
   const isPayerFlow =
     typeof next === 'string' && (next.startsWith('/pay') || next.startsWith('/claim'))
-  // Payers retry from their own entry on the PAY subdomain; never the teacher
-  // reset-password flow, never the main domain.
+  // Payers retry from their own entry on the PAY subdomain. A failed signup
+  // confirmation link must not send a new teacher to password reset — they need
+  // a fresh confirmation email, which the signup flow now issues.
   const retryHref = isPayerFlow
     ? `${PAY_ENTRY_URL}${next && next.startsWith('/') ? next : ''}`
-    : '/auth/forgot-password'
-  const retryLabel = isPayerFlow ? 'العودة والمحاولة من جديد' : 'طلب رابط جديد'
+    : expiredLink
+      ? '/auth/signup'
+      : '/auth/forgot-password'
+  const retryLabel = isPayerFlow
+    ? 'العودة والمحاولة من جديد'
+    : expiredLink
+      ? 'إعادة إرسال رابط التأكيد'
+      : 'طلب رابط جديد'
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -50,7 +57,9 @@ export default async function AuthErrorPage({
             </CardTitle>
             <CardDescription className="mt-2">
               {expiredLink
-                ? 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو اطلب رابطاً جديداً.'
+                ? isPayerFlow
+                  ? 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو اطلب رابطاً جديداً.'
+                  : 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو أعد إدخال بريدك لإرسال رابط تأكيد جديد.'
                 : 'حدث خطأ أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى.'}
             </CardDescription>
           </div>

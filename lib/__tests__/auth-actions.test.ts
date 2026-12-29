@@ -28,6 +28,12 @@ const mockSupabase = {
   from: vi.fn(() => createBuilder()),
 }
 
+const mockSendSignupConfirmation = vi.fn()
+
+vi.mock('@/lib/signup-confirmation', () => ({
+  sendSignupConfirmation: (...args: any[]) => mockSendSignupConfirmation(...args),
+}))
+
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(() => mockSupabase),
 }))
@@ -72,68 +78,85 @@ function createFormData(values: Record<string, string>): FormData {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockSendSignupConfirmation.mockResolvedValue({ ok: true, type: 'signup' })
   mockSupabase.auth.getUser.mockResolvedValue({
     data: { user: { id: 'user-1' } },
   })
 })
 
 describe('signUp', () => {
-  it('signs up a new user successfully', async () => {
-    mockSupabase.auth.signUp.mockResolvedValue({
-      data: { user: { id: 'user-1' }, session: null },
-      error: null,
-    })
-
+  it('creates the link and sends the confirmation email on success', async () => {
     const { signUp } = await import('@/lib/auth-actions')
     const result = await signUp(
-      createFormData({ email: 'test@example.com', password: 'Password123!', fullName: 'Test User' })
+      createFormData({ email: 'Test@Example.com', password: 'Password123!', fullName: 'Test User' })
     )
-    expect(result.success).toBe(true)
+    expect(result).toEqual({ success: true, needsEmailConfirm: true, email: 'test@example.com' })
+    expect(mockSendSignupConfirmation).toHaveBeenCalledWith({
+      mode: 'signup',
+      email: 'test@example.com',
+      password: 'Password123!',
+      fullName: 'Test User',
+      siteUrl: expect.any(String),
+    })
   })
 
-  it('re-sends confirmation instead of erroring on already-registered email', async () => {
-    mockSupabase.auth.signUp.mockResolvedValue({
-      data: null,
-      error: { message: 'Email already registered' },
-    })
-
+  it('points an already-registered email to login instead of dead-ending', async () => {
+    mockSendSignupConfirmation.mockResolvedValue({ ok: false, code: 'already_registered' })
     const { signUp } = await import('@/lib/auth-actions')
     const result = await signUp(
       createFormData({ email: 'exists@example.com', password: 'Password123!', fullName: 'Test' })
     )
-    // No login dead-end: back to the check-email panel with a fresh link.
-    expect(result.success).toBe(true)
-    expect(mockSupabase.auth.resend).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'signup', email: 'exists@example.com' }),
-    )
+    expect(result).toEqual({
+      error: 'هذا البريد مسجل بالفعل',
+      emailTaken: true,
+    })
   })
 
-  it('returns error on other signup failures', async () => {
-    mockSupabase.auth.signUp.mockResolvedValue({
-      data: null,
-      error: { message: 'Something broke' },
+  it('returns a clear Arabic error when the confirmation email cannot be sent', async () => {
+    mockSendSignupConfirmation.mockResolvedValue({
+      ok: false,
+      code: 'send_failed',
+      detail: 'Error sending confirmation email',
     })
 
     const { signUp } = await import('@/lib/auth-actions')
     const result = await signUp(
       createFormData({ email: 'fail@example.com', password: 'Password123!', fullName: 'Test' })
     )
-    expect((result as { error?: string }).error).toBe('Something broke')
+    expect((result as { error?: string }).error).toContain('تعذّر إرسال رسالة التأكيد')
   })
 
-  it('redirects to welcome if session returned', async () => {
-    const { redirect } = await import('next/navigation')
-    mockSupabase.auth.signUp.mockResolvedValue({
-      data: { user: { id: 'user-1' }, session: { access_token: 'xxx' } },
-      error: null,
+  it('translates a Supabase link-generation failure instead of leaking English', async () => {
+    mockSendSignupConfirmation.mockResolvedValue({
+      ok: false,
+      code: 'link_failed',
+      detail: 'Unable to validate email address: invalid format',
     })
 
     const { signUp } = await import('@/lib/auth-actions')
-    await signUp(
+    const result = await signUp(
+      createFormData({ email: 'fail@example.com', password: 'Password123!', fullName: 'Test' })
+    )
+    expect((result as { error?: string }).error).toBe('البريد الإلكتروني غير صالح')
+  })
+
+  it('recovers when the server action throws', async () => {
+    mockSendSignupConfirmation.mockRejectedValue(new Error('network down'))
+
+    const { signUp } = await import('@/lib/auth-actions')
+    const result = await signUp(
       createFormData({ email: 'test@example.com', password: 'Password123!', fullName: 'Test' })
     )
+    expect((result as { error?: string }).error).toContain('تعذّر إرسال رسالة التأكيد')
+  })
 
-    expect(redirect).toHaveBeenCalledWith('/welcome')
+  it('rejects an invalid email before calling Supabase or Resend', async () => {
+    const { signUp } = await import('@/lib/auth-actions')
+    const result = await signUp(
+      createFormData({ email: 'not-an-email', password: 'Password123!', fullName: 'Test' })
+    )
+    expect((result as { error?: string }).error).toBe('بريد إلكتروني غير صالح')
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
   })
 
   it('rejects short passwords', async () => {
@@ -142,7 +165,7 @@ describe('signUp', () => {
       createFormData({ email: 'test@example.com', password: 'Ab1!', fullName: 'Test' })
     )
     expect((result as { error?: string }).error).toContain('8 أحرف')
-    expect(mockSupabase.auth.signUp).not.toHaveBeenCalled()
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
   })
 
   it('rejects common weak passwords', async () => {
@@ -151,7 +174,7 @@ describe('signUp', () => {
       createFormData({ email: 'test@example.com', password: 'password', fullName: 'Test' })
     )
     expect((result as { error?: string }).error).toContain('ضعيفة جداً')
-    expect(mockSupabase.auth.signUp).not.toHaveBeenCalled()
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
   })
 
   it('rejects passwords without uppercase', async () => {
@@ -160,7 +183,7 @@ describe('signUp', () => {
       createFormData({ email: 'test@example.com', password: 'lowercase1!', fullName: 'Test' })
     )
     expect((result as { error?: string }).error).toContain('حرف كبير')
-    expect(mockSupabase.auth.signUp).not.toHaveBeenCalled()
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
   })
 
   it('rejects passwords without lowercase', async () => {
@@ -169,7 +192,7 @@ describe('signUp', () => {
       createFormData({ email: 'test@example.com', password: 'UPPERCASE1!', fullName: 'Test' })
     )
     expect((result as { error?: string }).error).toContain('حرف صغير')
-    expect(mockSupabase.auth.signUp).not.toHaveBeenCalled()
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
   })
 
   it('rejects passwords without digit', async () => {
@@ -178,7 +201,51 @@ describe('signUp', () => {
       createFormData({ email: 'test@example.com', password: 'NoDigitsHere!', fullName: 'Test' })
     )
     expect((result as { error?: string }).error).toContain('رقم')
-    expect(mockSupabase.auth.signUp).not.toHaveBeenCalled()
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
+  })
+})
+
+describe('resendSignupEmail', () => {
+  it('resends through the confirmation-mail flow with a normalized email', async () => {
+    mockSendSignupConfirmation.mockResolvedValue({ ok: true, type: 'signup' })
+    const { resendSignupEmail } = await import('@/lib/auth-actions')
+
+    const result = await resendSignupEmail('  Test@Example.com ')
+
+    expect(result).toEqual({ success: true })
+    expect(mockSendSignupConfirmation).toHaveBeenCalledWith({
+      mode: 'resend',
+      email: 'test@example.com',
+      siteUrl: expect.any(String),
+    })
+  })
+
+  it('rejects an invalid email', async () => {
+    const { resendSignupEmail } = await import('@/lib/auth-actions')
+    const result = await resendSignupEmail('nope')
+    expect((result as { error?: string }).error).toBe('بريد إلكتروني غير صالح')
+    expect(mockSendSignupConfirmation).not.toHaveBeenCalled()
+  })
+
+  it('explains when no account exists for the email', async () => {
+    mockSendSignupConfirmation.mockResolvedValue({ ok: false, code: 'not_found' })
+    const { resendSignupEmail } = await import('@/lib/auth-actions')
+    const result = await resendSignupEmail('missing@example.com')
+    expect((result as { error?: string }).error).toContain('لا يوجد حساب بهذا البريد')
+  })
+
+  it('explains already-confirmed accounts should log in', async () => {
+    mockSendSignupConfirmation.mockResolvedValue({ ok: false, code: 'already_confirmed' })
+    const { resendSignupEmail } = await import('@/lib/auth-actions')
+    const result = await resendSignupEmail('confirmed@example.com')
+    expect((result as { error?: string }).error).toContain('مؤكد بالفعل')
+  })
+
+  it('explains how to recover from a send failure', async () => {
+    mockSendSignupConfirmation.mockResolvedValue({ ok: false, code: 'send_failed' })
+    const { resendSignupEmail } = await import('@/lib/auth-actions')
+    const result = await resendSignupEmail('test@example.com')
+    expect((result as { error?: string }).error).toContain('تعذّر إرسال رسالة التأكيد')
   })
 })
 
