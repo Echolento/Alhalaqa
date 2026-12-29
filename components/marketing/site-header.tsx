@@ -29,10 +29,17 @@ export function SiteHeader() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" className="min-h-[44px]">
+            <Button
+              asChild
+              variant="ghost"
+              className="min-h-[44px] [transition:transform_160ms_var(--ease-out-strong)] active:scale-[0.97] motion-reduce:active:scale-100"
+            >
               <Link href="/auth/login">تسجيل الدخول</Link>
             </Button>
-            <Button asChild className="min-h-[44px] font-bold">
+            <Button
+              asChild
+              className="min-h-[44px] font-bold [transition:transform_160ms_var(--ease-out-strong)] active:scale-[0.97] motion-reduce:active:scale-100"
+            >
               <TryCtaLink>جرّب بحلقتي</TryCtaLink>
             </Button>
           </div>

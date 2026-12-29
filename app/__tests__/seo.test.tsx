@@ -51,7 +51,18 @@ describe('SEO foundation', () => {
     expect(result.host).toBe(SITE_URL)
     expect(result.rules.userAgent).toBe('*')
     expect(result.rules.allow).toBe('/')
-    expect(result.rules.disallow).toEqual(['/api/', '/dashboard', '/welcome'])
+    expect(result.rules.disallow).toEqual(['/api/'])
+  })
+
+  it('does not disallow routes that rely on a noindex meta tag', () => {
+    const result = robots() as any
+    for (const noindexPath of ['/dashboard', '/welcome', '/pay', '/claim', '/install']) {
+      expect(
+        (result.rules.disallow as string[]).some(
+          (rule) => noindexPath === rule || noindexPath.startsWith(`${rule}/`),
+        ),
+      ).toBe(false)
+    }
   })
 
   it('lists only public, indexable pages in the sitemap', () => {

@@ -159,7 +159,7 @@ export default function HomePage() {
               <div className={`${styles.header} flex items-center justify-between gap-3 pb-3`}>
                 <div>
                   <p className="font-bold">حلقتك</p>
-                  <p className="text-xs text-muted-foreground">ديسمبر ٢٠٢٦ · معاينة توضيحية</p>
+                  <p className="text-xs text-muted-foreground">بيانات تجريبية · معاينة توضيحية</p>
                 </div>
                 <span className="text-xs text-muted-foreground rounded-md bg-muted px-2 py-1">
                   ٤ طلاب
