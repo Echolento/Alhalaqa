@@ -16,7 +16,7 @@ import { detectDeviceEnv, type DeviceEnv } from '@/lib/try/device'
 import {
   clearTryStorage,
   initialDemoState,
-  loadTryState,
+  readTryState,
   saveTryState,
   type DemoState,
 } from '@/lib/try/demo-state'
@@ -28,22 +28,25 @@ import { StudentsStep } from './students-step'
 import { TryHeader } from './try-header'
 
 export function TryFlow() {
-  const [state, setState] = useState<DemoState | null>(null)
+  // Start from the deterministic empty demo so the first server-rendered HTML
+  // is the real setup screen (H1 + form), then hydrate any saved progress.
+  const [state, setState] = useState<DemoState>(() => initialDemoState())
   const [claimOpen, setClaimOpen] = useState(false)
   const [env, setEnv] = useState<DeviceEnv | null>(null)
 
   useEffect(() => {
     setEnv(detectDeviceEnv())
-    setState(loadTryState())
+    const stored = readTryState()
+    if (stored) setState(stored)
   }, [])
 
   // Persist on every change (survives reloads, expires after 14 days).
   useEffect(() => {
-    if (state) saveTryState(state)
+    saveTryState(state)
   }, [state])
 
   const patch = (p: Partial<DemoState>) => {
-    setState((prev) => (prev ? { ...prev, ...p } : prev))
+    setState((prev) => ({ ...prev, ...p }))
   }
 
   const restart = () => {
@@ -53,14 +56,6 @@ export function TryFlow() {
   }
 
   const today = useMemo(() => new Date(), [])
-
-  if (!state) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-sm text-muted-foreground">جاري التحميل…</p>
-      </div>
-    )
-  }
 
   const price = Number(state.priceInput) || 0
   const setupValid = price > 0 && (state.frequency === 'monthly' || state.weekday !== null)
@@ -88,7 +83,6 @@ export function TryFlow() {
 
   const togglePaid = (studentId: string) => {
     setState((prev) => {
-      if (!prev) return prev
       const s = prev.students.find((x) => x.id === studentId)
       if (!s) return prev
       const paymentsFor = prev.payments
