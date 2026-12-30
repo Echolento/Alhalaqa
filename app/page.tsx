@@ -289,64 +289,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* What is Alhalaqa — answer-first definition for readers and AI answers.
-          One sheet with a clear skim path: question → definition statement →
-          what it helps you do → supporting prose → quick facts. */}
-      <section aria-labelledby="what-is-title">
-        <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16">
-          <div className="rounded-lg border border-border bg-card p-6 md:p-10">
-            <div className="max-w-3xl">
-              <h2
-                id="what-is-title"
-                className="text-xl md:text-2xl font-bold text-balance"
-              >
-                ما هي الحلقة؟
-              </h2>
-
-              <p className="mt-5 text-2xl md:text-[1.75rem] font-semibold leading-[1.65] text-foreground text-pretty">
-                الحلقة منصة عربية لمعلمي القرآن الكريم لمتابعة الطلاب والمستحقات المالية في مكان
-                واحد.
-              </p>
-
-              <ul className="mt-5 md:mt-6 space-y-2.5 md:space-y-3">
-                {HELPS_ROWS.map((row) => (
-                  <li
-                    key={row}
-                    className="flex gap-3 text-base md:text-lg leading-8 text-foreground"
-                  >
-                    <span
-                      className="mt-[0.8rem] h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/60"
-                      aria-hidden
-                    />
-                    <span className="text-pretty">{row}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <p className="mt-6 md:mt-7 max-w-[68ch] text-[0.9375rem] leading-7 text-muted-foreground text-pretty">
-                إذا كنت تدير حلقة قرآن بنفسك، فأنت تتعامل كل فترة مع أسماء وقيم اشتراك ومواعيد
-                استحقاق مختلفة. تجمع الحلقة هذه التفاصيل في لوحة واحدة: تضبط جدول الدفع وقيمة
-                الاشتراك الافتراضية، تضيف طلابك، ثم تتابع الإيصالات والتذكيرات من المكان نفسه. صُممت
-                المنصة لمعلم القرآن المستقل الذي يريد أداة واضحة تحترم وقته وتبقيه متفرغاً لرسالته.
-              </p>
-            </div>
-
-            <dl className="mt-8 grid gap-x-8 gap-y-5 border-t border-border pt-7 sm:grid-cols-2 lg:grid-cols-4">
-              {QUICK_FACTS.map((fact) => (
-                <div key={fact.term}>
-                  <dt className="text-[0.8125rem] font-bold leading-5 text-muted-foreground">
-                    {fact.term}
-                  </dt>
-                  <dd className="mt-1.5 text-[0.9375rem] leading-6 text-foreground text-pretty">
-                    {fact.detail}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
-
       {/* How it works — one vertical numbered sequence, larger numerals */}
       <section id="how-it-works" className="scroll-mt-6" aria-labelledby="how-title">
         <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16">
@@ -411,6 +353,63 @@ export default function HomePage() {
           <div className="shrink-0">
             <CtaButtons tone="onPrimary" />
           </div>
+        </div>
+      </section>
+
+      {/* What is Alhalaqa — answer-first definition for readers and AI answers.
+          Sits after the closing CTA as a quiet reference before the footer. Flat
+          on the page grid: teal question → definition statement → what it helps
+          you do → supporting prose → quick facts. */}
+      <section aria-labelledby="what-is-title">
+        <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16">
+          <div className="max-w-3xl">
+            <h2
+              id="what-is-title"
+              className="text-3xl md:text-4xl font-bold leading-snug text-primary text-balance"
+            >
+              ما هي الحلقة؟
+            </h2>
+
+            <p className="mt-5 text-2xl md:text-[1.75rem] font-semibold leading-[1.65] text-foreground text-pretty">
+              الحلقة منصة عربية لمعلمي القرآن الكريم لمتابعة الطلاب والمستحقات المالية في مكان
+              واحد.
+            </p>
+
+            <ul className="mt-5 md:mt-6 space-y-2.5 md:space-y-3">
+              {HELPS_ROWS.map((row) => (
+                <li
+                  key={row}
+                  className="flex gap-3 text-base md:text-lg leading-8 text-foreground"
+                >
+                  <span
+                    className="mt-[0.8rem] h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/60"
+                    aria-hidden
+                  />
+                  <span className="text-pretty">{row}</span>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-6 md:mt-7 max-w-[68ch] text-[0.9375rem] leading-7 text-muted-foreground text-pretty">
+              إذا كنت تدير حلقة قرآن بنفسك، فأنت تتعامل كل فترة مع أسماء وقيم اشتراك ومواعيد
+              استحقاق مختلفة. تجمع الحلقة هذه التفاصيل في لوحة واحدة: تضبط جدول الدفع وقيمة
+              الاشتراك الافتراضية، تضيف طلابك، ثم تتابع الإيصالات والتذكيرات من المكان نفسه. صُممت
+              المنصة لمعلم القرآن المستقل الذي يريد أداة واضحة تحترم وقته وتبقيه متفرغاً لرسالته.
+            </p>
+          </div>
+
+          <dl className="mt-8 grid gap-x-8 gap-y-5 border-t border-border pt-7 sm:grid-cols-2 lg:grid-cols-4">
+            {QUICK_FACTS.map((fact) => (
+              <div key={fact.term}>
+                <dt className="text-[0.8125rem] font-bold leading-5 text-muted-foreground">
+                  {fact.term}
+                </dt>
+                <dd className="mt-1.5 text-[0.9375rem] leading-6 text-foreground text-pretty">
+                  {fact.detail}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
     </MarketingShell>
