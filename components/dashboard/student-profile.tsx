@@ -326,18 +326,28 @@ export function StudentProfile({ student, payments, month }: StudentProfileProps
           {payments.length === 0 ? (
             <p className="px-4 pb-4 text-sm text-muted-foreground">لا يوجد سجل بعد</p>
           ) : (
-            payments.map((p) => (
-              <div key={p.month} className="flex items-center gap-3 px-4 py-3 min-h-[44px] border-t border-primary/5 text-sm">
-                <span className="font-mono" dir="ltr">{p.month}</span>
+            payments.map((p, i) => (
+              <div key={p.month ?? `payment-${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 min-h-[44px] border-t border-primary/5 text-sm">
+                <div className="flex flex-col">
+                  {p.paid_at ? (
+                    <FormattedDate
+                      date={p.paid_at}
+                      options={{ year: 'numeric', month: 'long', day: 'numeric' }}
+                      className="font-bold"
+                    />
+                  ) : (
+                    <span className="font-mono" dir="ltr">{p.month}</span>
+                  )}
+                  {p.paid_at && p.month && (
+                    <span className="text-[11px] text-muted-foreground">
+                      الفترة: <span className="font-mono" dir="ltr">{p.month}</span>
+                    </span>
+                  )}
+                </div>
                 <Badge variant={p.paid ? 'secondary' : 'destructive'} className="text-[10px]">
                   {p.paid ? 'مدفوع' : 'لم يدفع'}
                 </Badge>
-                <span className="text-muted-foreground">{p.amount_paid || 0} {currencySymbol}</span>
-                {p.paid_at && (
-                  <span className="text-xs text-muted-foreground mr-auto">
-                    <FormattedDate date={p.paid_at} options={{ day: 'numeric', month: 'long' }} />
-                  </span>
-                )}
+                <span className="text-muted-foreground mr-auto">{p.amount_paid || 0} {currencySymbol}</span>
               </div>
             ))
           )}

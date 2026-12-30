@@ -14,7 +14,6 @@ export interface PasswordInputProps
 const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
     ({ className, showStrength, ...props }, ref) => {
         const [showPassword, setShowPassword] = React.useState(false)
-        const [focused, setFocused] = React.useState(false)
         const [text, setText] = React.useState(() =>
             typeof props.value === 'string' ? props.value : '',
         )
@@ -38,16 +37,6 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
             props.onChange?.(e)
         }
 
-        const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
-            setFocused(true)
-            props.onFocus?.(e)
-        }
-
-        const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-            setFocused(false)
-            props.onBlur?.(e)
-        }
-
         return (
             <div className="relative space-y-2">
                 <div className="relative">
@@ -57,12 +46,10 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
                         dir="ltr"
                         ref={ref}
                         {...props}
-                        // NOTE: handlers must come after the spread — otherwise a
-                        // parent handler would overwrite them and the
+                        // NOTE: handler must come after the spread — otherwise a
+                        // parent handler would overwrite it and the
                         // strength meter would never update.
                         onChange={handleChange}
-                        onFocus={handleFocus}
-                        onBlur={handleBlur}
                     />
                     <Lock className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Button
@@ -119,7 +106,10 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
                     </div>
                 )}
 
-                {showStrength && props.value && focused && (
+                {/* Stay mounted while a password is typed: unmounting on blur
+                    collapses the layout and makes the submit button jump away
+                    from the pointer before its click lands. */}
+                {showStrength && props.value && (
                     <ul className="space-y-1 text-xs mt-2">
                         {requirements.map((req) => (
                             <li

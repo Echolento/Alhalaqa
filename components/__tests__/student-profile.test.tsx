@@ -103,6 +103,79 @@ describe('StudentProfile', () => {
     expect(screen.queryByText('تحديد كمدفوع')).not.toBeInTheDocument()
   })
 
+  it('payment log leads with the actual paid date, not the due-period key', async () => {
+    render(
+      <StudentProfile
+        student={student}
+        payments={[
+          {
+            student_id: 's1',
+            month: '2027-01-01',
+            paid: true,
+            amount_paid: 100,
+            paid_at: '2026-12-30T10:00:00Z',
+          },
+        ]}
+        month="2027-01-01"
+      />,
+    )
+    const paidDate = await screen.findByText('٣٠ ديسمبر ٢٠٢٦')
+    const row = paidDate.parentElement?.parentElement
+    expect(row?.textContent?.startsWith('٣٠ ديسمبر ٢٠٢٦')).toBe(true)
+    expect(row?.textContent).toContain('الفترة: 2027-01-01')
+    expect(row?.textContent).toContain('مدفوع')
+  })
+
+  it('payment log falls back to the period key when paid_at is cleared', async () => {
+    render(
+      <StudentProfile
+        student={student}
+        payments={[
+          {
+            student_id: 's1',
+            month: '2026-12-01',
+            paid: false,
+            amount_paid: 0,
+            paid_at: null,
+          },
+        ]}
+        month="2026-12-01"
+      />,
+    )
+    expect(screen.getByText('2026-12-01')).toBeInTheDocument()
+    expect(screen.queryByText(/الفترة:/)).not.toBeInTheDocument()
+    expect(screen.getAllByText('لم يدفع').length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('payment log shows paid_at and period side by side for every paid row', async () => {
+    render(
+      <StudentProfile
+        student={student}
+        payments={[
+          {
+            student_id: 's1',
+            month: '2027-01-01',
+            paid: true,
+            amount_paid: 100,
+            paid_at: '2026-12-28T10:00:00Z',
+          },
+          {
+            student_id: 's1',
+            month: '2026-12-01',
+            paid: true,
+            amount_paid: 100,
+            paid_at: '2026-12-02T10:00:00Z',
+          },
+        ]}
+        month="2027-01-01"
+      />,
+    )
+    expect(await screen.findByText('٢٨ ديسمبر ٢٠٢٦')).toBeInTheDocument()
+    expect(await screen.findByText('٢ ديسمبر ٢٠٢٦')).toBeInTheDocument()
+    expect(screen.getByText(/2027-01-01/)).toBeInTheDocument()
+    expect(screen.getByText(/2026-12-01/)).toBeInTheDocument()
+  })
+
   it('shows the previous-period-paid badge when the previous cycle settled', () => {
 
     render(

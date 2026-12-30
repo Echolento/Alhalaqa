@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { useState } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { PasswordInput } from '@/components/auth/password-input'
 
@@ -124,21 +125,52 @@ describe('PasswordInput', () => {
     }
   })
 
-  it('hides checklist on blur but keeps the meter when text remains', () => {
+  it('keeps the checklist mounted on blur so the layout does not collapse', () => {
+    // Regression: unmounting the checklist on blur made the submit button jump
+    // up 42px between press and release, so the first tap never submitted.
     render(<PasswordInput showStrength value="initial" />)
     fireEvent.focus(getInput())
     fireEvent.change(getInput(), { target: { value: 'Abcd1234' } })
     expect(screen.getByText('8 أحرف على الأقل')).toBeInTheDocument()
     fireEvent.blur(getInput())
-    expect(screen.queryByText('8 أحرف على الأقل')).not.toBeInTheDocument()
+    for (const label of ['8 أحرف على الأقل', 'حرف كبير (A-Z)', 'حرف صغير (a-z)', 'رقم (0-9)']) {
+      expect(screen.getByText(label)).toBeInTheDocument()
+    }
     expect(screen.getByTestId('password-strength-fill')).toBeInTheDocument()
     expect(screen.getByTestId('password-strength-label')).toHaveTextContent('قوية')
   })
 
-  it('re-shows checklist on re-focus', () => {
+  it('keeps the checklist when pressing a submit button below the field', () => {
+    function SignupForm() {
+      const [password, setPassword] = useState('')
+      return (
+        <form>
+          <PasswordInput
+            showStrength
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button type="submit">إنشاء حساب</button>
+        </form>
+      )
+    }
+    render(<SignupForm />)
+    const input = getInput()
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Abcd1234' } })
+    const submit = screen.getByRole('button', { name: 'إنشاء حساب' })
+    // Pointer down on a button blurs the focused input before click fires.
+    fireEvent.mouseDown(submit)
+    fireEvent.blur(input)
+    expect(screen.getByText('8 أحرف على الأقل')).toBeInTheDocument()
+  })
+
+  it('shows the checklist for an existing value without needing focus', () => {
     render(<PasswordInput showStrength value="Abcd1234" />)
-    expect(screen.queryByText('8 أحرف على الأقل')).not.toBeInTheDocument()
+    expect(screen.getByText('8 أحرف على الأقل')).toBeInTheDocument()
     fireEvent.focus(getInput())
+    expect(screen.getByText('8 أحرف على الأقل')).toBeInTheDocument()
+    fireEvent.blur(getInput())
     expect(screen.getByText('8 أحرف على الأقل')).toBeInTheDocument()
   })
 
