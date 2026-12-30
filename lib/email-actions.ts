@@ -5,7 +5,7 @@ import { Resend } from 'resend'
 // must degrade to "email skipped", never to "notifications dead".
 let resendClient: Resend | null = null
 
-function getResend(): Resend | null {
+export function getResend(): Resend | null {
   if (!process.env.RESEND) return null
   if (!resendClient) resendClient = new Resend(process.env.RESEND)
   return resendClient

@@ -14,6 +14,8 @@ colors:
   secondary-foreground: "oklch(0.3 0.02 180)"
   accent: "oklch(0.92 0.02 180)"
   accent-foreground: "oklch(0.3 0.02 180)"
+  cta-band: "oklch(0.5 0.115 175)"
+  cta-band-foreground: "oklch(0.99 0 0)"
   border: "oklch(0.9 0.01 180)"
   input: "oklch(0.92 0.01 180)"
   ring: "oklch(0.55 0.12 175)"
@@ -117,7 +119,8 @@ The visual voice is restrained and purposeful. Nothing is here to impress. Every
 The palette is cool-neutral with a single teal anchor. Chroma is kept low; the effect is calm, legible, and professional.
 
 ### Primary
-- **Muted Teal** (`oklch(0.55 0.12 175)`): The only accent. Used for interactive elements — buttons, links, focus rings, active states. Never decorative.
+- **Muted Teal** (`oklch(0.55 0.12 175)`): The main accent. Used for interactive elements — buttons, links, focus rings, active states. It also sets the landing-page capability icons (bare, 20px, never in a background box), the "how it works" step numerals and the "ما هي الحلقة؟" definition heading (30–36px bold), and a tinted wash (`primary/7` in light, `primary/5` in dark) fills the FAQ preview band.
+- **Deep Teal** (`oklch(0.5 0.115 175)`, `--cta-band`): Primary's hue deepened for the landing-page closing CTA band. Near-white text and inverted buttons on it stay at 5.3:1. Dark mode remaps it to the primary teal (`oklch(0.65 0.12 175)`) with a dark foreground.
 
 ### Neutral
 - **Cool White** (`oklch(0.985 0.002 180)`): Page background.
@@ -133,7 +136,7 @@ The palette is cool-neutral with a single teal anchor. Chroma is kept low; the e
 - **Red** (`oklch(0.55 0.2 25)`): Destructive actions and errors.
 
 ### Named Rules
-**The One-Voice Rule.** Primary teal marks interactivity only. No decorative teal borders, teal backgrounds on non-interactive cards, or teal accents on static elements. If it doesn't click, it doesn't get color.
+**The One-Voice Rule.** Primary teal marks interactivity. No decorative teal borders, teal backgrounds on non-interactive cards, or teal accents on static elements. If it doesn't click, it doesn't get color. The landing page has four deliberate exceptions: the capability icons (bare, 20px, never in a background box), the "how it works" step numerals and the "ما هي الحلقة؟" definition heading (30–36px bold, placed after the closing CTA) use primary teal as structural anchors, and the closing CTA band (`--cta-band`) owns a full-width region and inverts its actions. On the closing band, invert buttons — near-white fill with deep-teal text for the primary action, transparent with a near-white border for the secondary action.
 
 **The Flat-By-Default Rule.** Surfaces are flat at rest. Tonal separation comes from background lightness, not shadows. Shadows appear only as a response to state (hover, elevation, focus).
 
@@ -147,6 +150,7 @@ The palette is cool-neutral with a single teal anchor. Chroma is kept low; the e
 ### Hierarchy
 - **Display** (700, `clamp(1.75rem, 4vw, 3.5rem)`, 1.2): Hero headings only. `text-wrap: balance`. Used on the landing page and empty states. Never in the dashboard.
 - **Headline** (600, `clamp(1.25rem, 2.5vw, 1.75rem)`, 1.3): Section titles and page headings in the dashboard.
+- **Answer heading** (700, 30px mobile → 36px desktop, 1.375): The landing-page "ما هي الحلقة؟" definition heading, set in primary teal as the one display-scale section title.
 - **Title** (600, `clamp(1rem, 2vw, 1.25rem)`, 1.4): Card titles, dialog headings, sidebar section labels.
 - **Body** (400, `0.938rem`, 1.6): All running text. Max line length 70ch. Data content may vary.
 - **Label** (500, `0.813rem`, 1): Form labels, table headers, metadata. No uppercase.
@@ -218,6 +222,7 @@ No multi-level shadow vocabulary. One level: "surface" (flat) and "overlay" (one
 ### Don't:
 - **Don't** use the generic v0/SaaS template look: no cream/sand backgrounds, no overly-rounded cards (24px+), no decorative gradient accents.
 - **Don't** apply "religious software" aesthetics: no ornate borders, no geometric patterns, no gold, no green-dominant everything.
+- **Don't** put decorative icons inside tinted or bordered background boxes (rounded `bg-muted` icon chips/tiles). Icons sit bare on the surface; landing capability icons are bare primary teal at 20px. This is a hard no-go: never reintroduce icon boxes.
 - **Don't** use side-stripe borders (border-left/right >1px as a colored accent on cards). Use full borders or nothing.
 - **Don't** use gradient text. Never `background-clip: text` with a gradient as a decorative treatment.
 - **Don't** use glassmorphism, mega-shadows (16px+ blur), or repeating-linear-gradient backgrounds.

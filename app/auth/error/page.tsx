@@ -1,8 +1,18 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertTriangle } from 'lucide-react'
 import { PAY_ENTRY_URL } from '@/lib/pay-host'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata: Metadata = pageMetadata({
+  title: 'تعذّر تسجيل الدخول | الحلقة',
+  description:
+    'حدثت مشكلة أثناء تسجيل الدخول إلى حسابك في الحلقة. اتبع الخطوات المقترحة لاستعادة الدخول.',
+  path: '/auth/error',
+  index: false,
+})
 
 // NOTE: /auth/callback appends ?reason=no_code|exchange_failed|no_session and
 // /auth/confirm appends ?reason=confirm_failed&next=<dest> — used here to show
@@ -10,9 +20,9 @@ import { PAY_ENTRY_URL } from '@/lib/pay-host'
 export default async function AuthErrorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reason?: string; next?: string }>
+  searchParams: Promise<{ reason?: string; next?: string; type?: string }>
 }) {
-  const { reason, next } = await searchParams
+  const { reason, next, type } = await searchParams
   // A used/expired one-time link is the common, recoverable case: the newest
   // email invalidates older ones and each link works only once.
   const expiredLink = reason === 'confirm_failed'
@@ -20,12 +30,23 @@ export default async function AuthErrorPage({
   // NOT the teacher password-reset. Never send a parent to "reset password".
   const isPayerFlow =
     typeof next === 'string' && (next.startsWith('/pay') || next.startsWith('/claim'))
-  // Payers retry from their own entry on the PAY subdomain; never the teacher
-  // reset-password flow, never the main domain.
+  // Password-recovery links (type=recovery or next=/auth/update-password) retry
+  // by requesting a fresh reset link. A failed signup confirmation link must
+  // not send a new teacher to password reset — they need a fresh confirmation
+  // email, which the signup flow now issues.
+  const isRecoveryFlow =
+    type === 'recovery' ||
+    (typeof next === 'string' && next.startsWith('/auth/update-password'))
   const retryHref = isPayerFlow
     ? `${PAY_ENTRY_URL}${next && next.startsWith('/') ? next : ''}`
-    : '/auth/forgot-password'
-  const retryLabel = isPayerFlow ? 'العودة والمحاولة من جديد' : 'طلب رابط جديد'
+    : expiredLink && !isRecoveryFlow
+      ? '/auth/signup'
+      : '/auth/forgot-password'
+  const retryLabel = isPayerFlow
+    ? 'العودة والمحاولة من جديد'
+    : expiredLink && !isRecoveryFlow
+      ? 'إعادة إرسال رابط التأكيد'
+      : 'طلب رابط جديد'
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -40,7 +61,11 @@ export default async function AuthErrorPage({
             </CardTitle>
             <CardDescription className="mt-2">
               {expiredLink
-                ? 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو اطلب رابطاً جديداً.'
+                ? isPayerFlow
+                  ? 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو اطلب رابطاً جديداً.'
+                  : isRecoveryFlow
+                    ? 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو اطلب رابطاً جديداً.'
+                    : 'هذا الرابط مستخدم من قبل أو انتهت صلاحيته. افتح أحدث رسالة وصلت بريدك، أو أعد إدخال بريدك لإرسال رابط تأكيد جديد.'
                 : 'حدث خطأ أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى.'}
             </CardDescription>
           </div>

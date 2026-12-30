@@ -18,6 +18,10 @@
   --muted-foreground: oklch(0.5 0.02 180);
   --accent: oklch(0.92 0.02 180);
   --accent-foreground: oklch(0.3 0.02 180);
+  /* Closing CTA band — primary's teal hue, deepened so near-white text and
+     inverted actions stay at 5.3:1. */
+  --cta-band: oklch(0.5 0.115 175);
+  --cta-band-foreground: oklch(0.99 0 0);
   --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(0.9 0.01 180);
@@ -61,6 +65,8 @@
   --muted-foreground: oklch(0.65 0.01 180);
   --accent: oklch(0.25 0.02 180);
   --accent-foreground: oklch(0.95 0.005 180);
+  --cta-band: oklch(0.65 0.12 175);
+  --cta-band-foreground: oklch(0.15 0.02 180);
   --destructive: oklch(0.5 0.18 25);
   --destructive-foreground: oklch(0.95 0 0);
   --border: oklch(0.28 0.015 180);
@@ -106,6 +112,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-cta-band: var(--cta-band);
+  --color-cta-band-foreground: var(--cta-band-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);

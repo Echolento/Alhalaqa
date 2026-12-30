@@ -95,6 +95,17 @@ describe('POST /auth/confirm/verify (consumes the token on a gesture)', () => {
     const res = await POST(post({ token_hash: 'abc', type: 'email', next: '/pay' }))
     expect(locationOf(res)).toContain('/auth/error?reason=confirm_failed')
     expect(decodeURIComponent(locationOf(res))).toContain('next=/pay')
+    expect(decodeURIComponent(locationOf(res))).toContain('type=email')
+  })
+
+  it('carries the recovery type so the error page retries password reset', async () => {
+    verifyResult = { error: { message: 'expired' } }
+    getUserResult = { data: { user: null } }
+    const { POST } = await import('@/app/auth/confirm/verify/route')
+    const res = await POST(
+      post({ token_hash: 'abc', type: 'recovery', next: '/auth/update-password' }),
+    )
+    expect(decodeURIComponent(locationOf(res))).toContain('type=recovery')
   })
 
   it('redirects to error when token_hash is missing', async () => {

@@ -1,10 +1,30 @@
 import Link from 'next/link'
+import { JsonLd } from '@/components/seo/json-ld'
+import { webPageSchema } from '@/lib/structured-data'
+import {
+  PRIVACY_DESCRIPTION,
+  PRIVACY_TITLE,
+  pageMetadata,
+} from '@/lib/seo'
 
 const LAST_UPDATED = '19 سبتمبر 2026'
+
+export const metadata = pageMetadata({
+  title: PRIVACY_TITLE,
+  description: PRIVACY_DESCRIPTION,
+  path: '/privacy',
+})
 
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-background">
+      <JsonLd
+        data={webPageSchema({
+          path: '/privacy',
+          name: PRIVACY_TITLE,
+          description: PRIVACY_DESCRIPTION,
+        })}
+      />
       <div className="container mx-auto px-6 py-12 max-w-3xl">
         <h1 className="text-3xl font-bold text-foreground">سياسة الخصوصية</h1>
         <p className="mt-2 text-sm text-muted-foreground">آخر تحديث: {LAST_UPDATED}</p>

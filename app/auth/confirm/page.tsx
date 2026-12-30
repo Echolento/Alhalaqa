@@ -1,7 +1,16 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ShieldCheck } from 'lucide-react'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata: Metadata = pageMetadata({
+  title: 'تأكيد الدخول | الحلقة',
+  description: 'اضغط الزر لتأكيد تسجيل الدخول إلى حسابك في الحلقة.',
+  path: '/auth/confirm',
+  index: false,
+})
 
 // app/auth/confirm/page.tsx
 // Prefetch-proof email link landing. The GET never touches the token — it just

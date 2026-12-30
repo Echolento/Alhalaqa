@@ -36,6 +36,6 @@ export async function POST(request: Request) {
     console.error('[auth/confirm] verifyOtp failed:', error?.message)
   }
 
-  const errorParams = new URLSearchParams({ reason: 'confirm_failed', next })
+  const errorParams = new URLSearchParams({ reason: 'confirm_failed', next, type })
   return NextResponse.redirect(`${origin}/auth/error?${errorParams.toString()}`, 303)
 }

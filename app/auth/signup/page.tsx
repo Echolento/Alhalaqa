@@ -12,6 +12,23 @@ import { GoogleButton } from '@/components/auth/google-button'
 import { PasswordInput } from '@/components/auth/password-input'
 
 const RESEND_COOLDOWN_MS = 5 * 60 * 1000
+const ACTION_TIMEOUT_MS = 20_000
+
+function withTimeout<T>(promise: Promise<T>, ms = ACTION_TIMEOUT_MS): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      },
+    )
+  })
+}
 
 function resendKey(forEmail: string) {
   return `resend-signup:${forEmail.trim().toLowerCase()}`
@@ -61,29 +78,41 @@ export default function SignUpPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
+    setEmailTaken(false)
 
     const formData = new FormData(e.currentTarget)
-    const result = await signUp(formData)
 
-    if (result && 'error' in result && result.error) {
-      setError(result.error)
-      setEmailTaken(!!(result as { emailTaken?: boolean }).emailTaken)
-      setLoading(false)
-    } else if (result?.success) {
-      // Email confirmation required: stay here and say so — no silent
-      // bounce to login. (Auto-login accounts redirect server-side.)
-      const doneEmail = (result as any).email || email
-      if ((result as any).resent) setResendOk(true)
-      setConfirmedEmail(doneEmail)
-      try {
-        localStorage.setItem(resendKey(doneEmail), String(Date.now()))
-      } catch {
-        // Cooldown is best-effort without storage.
+    try {
+      const result = await withTimeout(signUp(formData))
+
+      if (result && 'error' in result && result.error) {
+        setError(result.error)
+        setEmailTaken(!!(result as { emailTaken?: boolean }).emailTaken)
+        return
       }
-      setCooldownMs(RESEND_COOLDOWN_MS)
-      setSuccess(true)
+
+      if (result?.success) {
+        // Email confirmation required: stay here and say so instead of
+        // silently bouncing to login.
+        const doneEmail = (result as any).email || email
+        setConfirmedEmail(doneEmail)
+        try {
+          localStorage.setItem(resendKey(doneEmail), String(Date.now()))
+        } catch {
+          // Cooldown is best-effort without storage.
+        }
+        setCooldownMs(RESEND_COOLDOWN_MS)
+        setSuccess(true)
+        return
+      }
+
+      setError('تعذّر إنشاء الحساب الآن. حاول مرة أخرى بعد قليل.')
+    } catch {
+      setError('تعذّر الاتصال بالخادم. تحقق من اتصالك ثم حاول مرة أخرى.')
+    } finally {
       setLoading(false)
     }
   }
@@ -95,11 +124,14 @@ export default function SignUpPage() {
     setResendError(null)
     setResendOk(false)
 
-    const result = await resendSignupEmail(target)
+    try {
+      const result = await withTimeout(resendSignupEmail(target))
 
-    if ((result as any)?.error) {
-      setResendError((result as any).error as string)
-    } else {
+      if ((result as any)?.error) {
+        setResendError((result as any).error as string)
+        return
+      }
+
       try {
         localStorage.setItem(resendKey(target), String(Date.now()))
       } catch {
@@ -107,8 +139,11 @@ export default function SignUpPage() {
       }
       setCooldownMs(RESEND_COOLDOWN_MS)
       setResendOk(true)
+    } catch {
+      setResendError('تعذّر الاتصال بالخادم. تحقق من اتصالك ثم حاول مرة أخرى.')
+    } finally {
+      setResending(false)
     }
-    setResending(false)
   }
 
   if (success) {
@@ -127,7 +162,7 @@ export default function SignUpPage() {
               <br />
               <span className="font-bold" dir="ltr">{confirmedEmail || email}</span>
               <br />
-              افتح بريدك واضغط الرابط لتفعيل حسابك، ثم سجل الدخول.
+              افتح بريدك واضغط الرابط لتفعيل حسابك.
             </p>
             <p className="text-xs text-muted-foreground">تحقق من مجلد الرسائل المزعجة (Spam) إن لم تجدها.</p>
           </div>

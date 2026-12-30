@@ -1,8 +1,18 @@
+import type { Metadata } from 'next'
 import { resolveClaimPreview } from '@/lib/claim-actions'
 import { ClaimScreen } from '@/components/claim/claim-screen'
 import { PhoneClaim } from '@/components/claim/phone-claim'
 import { Card, CardContent } from '@/components/ui/card'
 import { CLAIM_COPY } from '@/lib/claim-copy'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata: Metadata = pageMetadata({
+  title: 'متابعة رسوم الطالب | الحلقة',
+  description:
+    'أدخل رقم الموبايل المسجّل عند المعلم لعرض الطلاب المرتبطين به وحالة الرسوم.',
+  path: '/claim',
+  index: false,
+})
 
 // app/claim/page.tsx
 // #36 slice 8/8 — NEW payer claim route (?token=). Confirms the named student
