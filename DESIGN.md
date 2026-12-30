@@ -14,6 +14,8 @@ colors:
   secondary-foreground: "oklch(0.3 0.02 180)"
   accent: "oklch(0.92 0.02 180)"
   accent-foreground: "oklch(0.3 0.02 180)"
+  cta-band: "oklch(0.5 0.115 175)"
+  cta-band-foreground: "oklch(0.99 0 0)"
   border: "oklch(0.9 0.01 180)"
   input: "oklch(0.92 0.01 180)"
   ring: "oklch(0.55 0.12 175)"
@@ -117,7 +119,8 @@ The visual voice is restrained and purposeful. Nothing is here to impress. Every
 The palette is cool-neutral with a single teal anchor. Chroma is kept low; the effect is calm, legible, and professional.
 
 ### Primary
-- **Muted Teal** (`oklch(0.55 0.12 175)`): The only accent. Used for interactive elements — buttons, links, focus rings, active states. Never decorative.
+- **Muted Teal** (`oklch(0.55 0.12 175)`): The main accent. Used for interactive elements — buttons, links, focus rings, active states. Tinted teal (`primary/10`) also fills the landing-page step badges and the FAQ preview band (`primary/7` in light, `primary/5` in dark).
+- **Deep Teal** (`oklch(0.5 0.115 175)`, `--cta-band`): Primary's hue deepened for the landing-page closing CTA band. Near-white text and inverted buttons on it stay at 5.3:1. Dark mode remaps it to the primary teal (`oklch(0.65 0.12 175)`) with a dark foreground.
 
 ### Neutral
 - **Cool White** (`oklch(0.985 0.002 180)`): Page background.
@@ -133,7 +136,7 @@ The palette is cool-neutral with a single teal anchor. Chroma is kept low; the e
 - **Red** (`oklch(0.55 0.2 25)`): Destructive actions and errors.
 
 ### Named Rules
-**The One-Voice Rule.** Primary teal marks interactivity only. No decorative teal borders, teal backgrounds on non-interactive cards, or teal accents on static elements. If it doesn't click, it doesn't get color.
+**The One-Voice Rule.** Primary teal marks interactivity. No decorative teal borders, teal backgrounds on non-interactive cards, or teal accents on static elements. If it doesn't click, it doesn't get color. The landing page's closing CTA band (`--cta-band`) is the deliberate exception: it owns a full-width region and inverts its actions. On the closing band, invert buttons — near-white fill with deep-teal text for the primary action, transparent with a near-white border for the secondary action.
 
 **The Flat-By-Default Rule.** Surfaces are flat at rest. Tonal separation comes from background lightness, not shadows. Shadows appear only as a response to state (hover, elevation, focus).
 

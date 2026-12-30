@@ -337,7 +337,7 @@ export default function HomePage() {
                 className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-4 md:grid-cols-[4rem_minmax(0,1fr)] md:gap-6"
               >
                 <span
-                  className="text-3xl md:text-4xl font-bold leading-none text-muted-foreground tabular-nums"
+                  className="flex h-11 w-11 md:h-14 md:w-14 items-center justify-center rounded-xl bg-primary/10 text-2xl md:text-3xl font-bold leading-none text-primary tabular-nums"
                   aria-hidden
                 >
                   {index + 1}
@@ -355,7 +355,11 @@ export default function HomePage() {
       </section>
 
       {/* FAQ preview — three questions not already answered above */}
-      <section id="faq" className="scroll-mt-6" aria-labelledby="faq-title">
+      <section
+        id="faq"
+        className="scroll-mt-6 bg-primary/[0.07] dark:bg-primary/5"
+        aria-labelledby="faq-title"
+      >
         <div className="container mx-auto max-w-5xl px-6 py-12 md:py-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <h2 id="faq-title" className="text-xl md:text-2xl font-bold text-balance">
@@ -370,13 +374,13 @@ export default function HomePage() {
       </section>
 
       {/* Closing CTA */}
-      <section className="border-t border-border">
-        <div className="container mx-auto max-w-6xl px-6 py-10 md:py-12 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <section className="bg-cta-band text-cta-band-foreground">
+        <div className="container mx-auto max-w-6xl px-6 py-12 md:py-16 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <h2 className="text-2xl md:text-3xl font-bold leading-snug text-balance">
             جاهز ترتّب حلقتك؟
           </h2>
           <div className="shrink-0">
-            <CtaButtons />
+            <CtaButtons tone="onPrimary" />
           </div>
         </div>
       </section>

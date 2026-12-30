@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TryCtaLink } from '@/components/try/try-cta'
 import type { FaqItem } from '@/lib/faq'
+import { cn } from '@/lib/utils'
 
 export type Crumb = { name: string; href: string }
 
@@ -110,11 +111,21 @@ export function FaqAccordion({ items }: { items: FaqItem[] }) {
   )
 }
 
-/** Primary next steps shared at the bottom of content pages. */
-export function CtaButtons() {
+/** Primary next steps shared at the bottom of content pages.
+ *  `onPrimary` inverts the buttons for use on a filled teal surface. */
+export function CtaButtons({ tone = 'default' }: { tone?: 'default' | 'onPrimary' }) {
+  const onPrimary = tone === 'onPrimary'
   return (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-      <Button asChild size="lg" className="min-h-[48px] text-base font-bold px-7">
+      <Button
+        asChild
+        size="lg"
+        className={cn(
+          'min-h-[48px] text-base font-bold px-7',
+          onPrimary &&
+            'bg-cta-band-foreground text-cta-band hover:bg-cta-band-foreground/95 focus-visible:ring-cta-band-foreground',
+        )}
+      >
         <TryCtaLink>
           جرّب بحلقتي
           <ArrowLeft className="w-4 h-4" />
@@ -124,7 +135,11 @@ export function CtaButtons() {
         asChild
         size="lg"
         variant="outline"
-        className="min-h-[48px] text-base px-6 bg-transparent"
+        className={cn(
+          'min-h-[48px] text-base px-6 bg-transparent',
+          onPrimary &&
+            'border-cta-band-foreground text-cta-band-foreground hover:bg-cta-band-foreground hover:text-cta-band focus-visible:border-cta-band-foreground focus-visible:ring-cta-band-foreground',
+        )}
       >
         <Link href="/auth/signup">إنشاء حساب جديد</Link>
       </Button>
