@@ -337,7 +337,7 @@ export default function HomePage() {
                 className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-4 md:grid-cols-[4rem_minmax(0,1fr)] md:gap-6"
               >
                 <span
-                  className="flex h-11 w-11 md:h-14 md:w-14 items-center justify-center rounded-xl bg-primary/10 text-2xl md:text-3xl font-bold leading-none text-primary tabular-nums"
+                  className="text-3xl md:text-4xl font-bold leading-none text-primary tabular-nums"
                   aria-hidden
                 >
                   {index + 1}

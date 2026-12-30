@@ -119,7 +119,7 @@ The visual voice is restrained and purposeful. Nothing is here to impress. Every
 The palette is cool-neutral with a single teal anchor. Chroma is kept low; the effect is calm, legible, and professional.
 
 ### Primary
-- **Muted Teal** (`oklch(0.55 0.12 175)`): The main accent. Used for interactive elements — buttons, links, focus rings, active states. Tinted teal (`primary/10`) also fills the landing-page step badges and the FAQ preview band (`primary/7` in light, `primary/5` in dark).
+- **Muted Teal** (`oklch(0.55 0.12 175)`): The main accent. Used for interactive elements — buttons, links, focus rings, active states. It also sets the landing-page "how it works" step numerals, and a tinted wash (`primary/7` in light, `primary/5` in dark) fills the FAQ preview band.
 - **Deep Teal** (`oklch(0.5 0.115 175)`, `--cta-band`): Primary's hue deepened for the landing-page closing CTA band. Near-white text and inverted buttons on it stay at 5.3:1. Dark mode remaps it to the primary teal (`oklch(0.65 0.12 175)`) with a dark foreground.
 
 ### Neutral
