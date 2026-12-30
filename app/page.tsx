@@ -268,12 +268,7 @@ export default function HomePage() {
           <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {HIGHLIGHTS.map((item) => (
               <div key={item.title} className="flex gap-3">
-                <span
-                  className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-                  aria-hidden
-                >
-                  <item.icon className="h-4 w-4" />
-                </span>
+                <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
                 <div className="space-y-1">
                   <h3 className="font-bold text-balance">{item.title}</h3>
                   <p className="max-w-[65ch] text-sm text-muted-foreground leading-6 text-pretty">
