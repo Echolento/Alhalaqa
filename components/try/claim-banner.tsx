@@ -22,7 +22,7 @@ export function ClaimBanner(props: { onOpenClaim: () => void; text?: string }) {
           <h2 className="text-xl md:text-2xl font-extrabold text-balance">احفظ حلقتك</h2>
           <p className="text-sm leading-6 text-primary-foreground/85 text-pretty">
             {props.text ??
-              'أنشئ حساب مجاني — الطلاب والإعدادات ينتقلوا زي ما هم، وتفتح حلقتك من أي جهاز.'}
+              'أنشئ حسابك — الطلاب والإعدادات ينتقلوا زي ما هم، وتفتح حلقتك من أي جهاز.'}
           </p>
         </div>
         <Button
@@ -30,7 +30,7 @@ export function ClaimBanner(props: { onOpenClaim: () => void; text?: string }) {
           onClick={props.onOpenClaim}
           className="shrink-0 min-h-[48px] px-6 text-base font-extrabold bg-white text-primary hover:bg-white/90 shadow-md"
         >
-          إنشاء حساب مجاناً
+          إنشاء حساب
           <ArrowLeft className="w-4 h-4" />
         </Button>
       </div>

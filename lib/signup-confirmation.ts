@@ -117,7 +117,7 @@ export function buildSignupEmail(params: {
       </tr>
       <tr>
         <td style="padding:16px 26px;border-top:1px solid #edf1f0;text-align:right;font-size:12px;color:#7a8885;">
-          الحلقة — أدوات لمعلمي القرآن الكريم
+          الحلقة — أدوات لأكاديميات وحلقات القرآن الكريم
         </td>
       </tr>
     </table>
@@ -132,7 +132,7 @@ ${params.confirmUrl}
 
 الرابط يُستخدم مرة واحدة. إذا لم تطلب إنشاء حساب في الحلقة، يمكنك تجاهل هذه الرسالة.
 
-الحلقة — أدوات لمعلمي القرآن الكريم`
+الحلقة — أدوات لأكاديميات وحلقات القرآن الكريم`
 
   return { html, text }
 }

@@ -33,7 +33,7 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="text-xl font-bold text-foreground">من نحن</h2>
             <p>
-              منصة الحلقة (Alhalaqa) هي خدمة لمعلمي القرآن الكريم لمتابعة الطلاب
+              منصة الحلقة (Alhalaqa) هي خدمة لأكاديميات وحلقات القرآن الكريم لمتابعة الطلاب
               والمستحقات المالية. يمكنك التواصل معنا عبر البريد الإلكتروني:{' '}
               <span dir="ltr">hello@alhalaqa.com</span>
             </p>

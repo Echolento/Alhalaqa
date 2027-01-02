@@ -159,4 +159,18 @@ describe('Phase 1 public content pages', () => {
     expect(screen.getByText('يوم الاستحقاق')).toBeInTheDocument()
     expect(screen.getAllByText(/\[اسم الطالب\]/).length).toBeGreaterThan(0)
   })
+
+  it('positions the product for academies and never promises a free account', () => {
+    for (const Page of [HomePage, FaqPage, AboutPage, FeaturesPage]) {
+      const { container, unmount } = render(<Page />)
+      const text = container.textContent ?? ''
+      expect(text).toMatch(/أكاديميات/)
+      expect(text).not.toMatch(/مجان/)
+      expect(text).not.toMatch(/يديرون حلقاتهم بأنفسهم/)
+      unmount()
+    }
+    for (const item of FAQ_ITEMS) {
+      expect(`${item.question} ${item.answer}`).not.toMatch(/مجان/)
+    }
+  })
 })

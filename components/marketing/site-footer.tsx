@@ -37,7 +37,7 @@ export function SiteFooter() {
           <div className="max-w-sm space-y-3">
             <p className="text-lg font-bold">الحلقة</p>
             <p className="text-sm leading-6 text-muted-foreground">
-              منصة عربية لمعلمي القرآن الكريم لمتابعة الطلاب والمستحقات المالية بهدوء ووضوح.
+              منصة عربية لأكاديميات وحلقات القرآن الكريم لمتابعة الطلاب والمستحقات المالية بهدوء ووضوح.
             </p>
             <a
               href={`mailto:${CONTACT_EMAIL}`}
@@ -53,7 +53,7 @@ export function SiteFooter() {
 
         <div className="mt-8 border-t border-border pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
           <p>جميع الحقوق محفوظة © {new Date().getFullYear()} الحلقة</p>
-          <p>صُنع لمعلمي القرآن الكريم</p>
+          <p>صُنع لأكاديميات وحلقات القرآن الكريم</p>
         </div>
       </div>
     </footer>

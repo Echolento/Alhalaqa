@@ -29,7 +29,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="text-xl font-bold text-foreground">الخدمة</h2>
             <p>
-              منصة الحلقة (Alhalaqa) توفر لمعلمي القرآن الكريم أدوات لتنظيم الطلاب
+              منصة الحلقة (Alhalaqa) توفر لأكاديميات وحلقات القرآن الكريم أدوات لتنظيم الطلاب
               ومتابعة المستحقات المالية. باستخدامك للمنصة فأنت توافق على هذه الشروط.
             </p>
           </section>

@@ -205,7 +205,7 @@ export function ProgressStep(props: {
             onClick={props.onOpenClaim}
             className="min-h-[46px] px-5 font-extrabold shrink-0"
           >
-            إنشاء حساب مجاناً
+            إنشاء حساب
             <ArrowLeft className="w-4 h-4" />
           </Button>
         </div>
