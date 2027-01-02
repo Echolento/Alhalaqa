@@ -22,6 +22,7 @@ import {
   Users,
   Receipt,
   MessageCircle,
+  LayoutDashboard,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SilentTeacherPush } from '@/components/pay/push-onboarding'
@@ -31,7 +32,8 @@ interface HeaderProps {
 }
 
 const teacherLinks = [
-  { href: '/dashboard', label: 'الطلاب', icon: Users },
+  { href: '/dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
+  { href: '/dashboard/students', label: 'الطلاب', icon: Users },
   { href: '/dashboard/unpaid', label: 'الإيصالات', icon: Receipt },
   { href: '/dashboard/settings', label: 'الإعدادات', icon: Settings },
 ]

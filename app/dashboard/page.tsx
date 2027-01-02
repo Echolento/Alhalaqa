@@ -1,106 +1,48 @@
-import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
-import { getOwnTeacherId } from '@/lib/ownership'
-import { ensureJoinCode } from '@/lib/join-code-store'
-import { getTeacherPayments } from '@/lib/payment-actions'
+import { DashboardHomeView } from '@/components/dashboard/dashboard-home'
 import { callerHasClaimedStudents } from '@/lib/claim-actions'
-import { MyPaymentsLink } from '@/components/dashboard/my-payments-link'
-import { TeacherNotifyPrompt } from '@/components/dashboard/teacher-notify-prompt'
-import { StudentList } from '@/components/dashboard/student-list'
-import { Button } from '@/components/ui/button'
-import { ChevronRight, ChevronLeft } from 'lucide-react'
-import Link from 'next/link'
-import { prevMonthKey, nextMonthKey, getCurrentMonthKey } from '@/lib/billing-period'
-import { SHARE_ENTRY_SEEN_COOKIE } from '@/lib/share-entry-cookie'
+import { buildLiveOverview, buildMonthOverview } from '@/lib/month-billing'
+import { loadTeacherRoster, resolveMonthParam } from '@/lib/teacher-overview'
 
-export default async function DashboardPage({
+export default async function DashboardHomePage({
   searchParams,
 }: {
   searchParams: Promise<{ month?: string; overdue?: string; claimed?: string }>
 }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { month: monthParam, overdue, claimed } = await searchParams
+  const now = new Date()
 
-  if (!user) redirect('/auth/login')
+  // Old reminder-email CTA links (/dashboard?overdue=1) land on the live
+  // overdue filter of the students list.
+  if (overdue === '1') redirect('/dashboard/students?filter=overdue')
 
-  const { month, overdue, claimed } = await searchParams
-  const currentMonth = month || getCurrentMonthKey()
-  const { students, payments, overdueIds: overdueStudentIds } = await getTeacherPayments(currentMonth)
-  // The entry card is full the first time it renders, then collapsed forever.
-  // Read the marker server-side so returning teachers never see it flash open.
-  const shareEntrySeen = (await cookies()).get(SHARE_ENTRY_SEEN_COOKIE)?.value === '1'
-  // Teacher-as-payer shortcut: visible only when the caller owns ≥1 claim.
-  const showMyPayments = await callerHasClaimedStudents()
+  // The payer shortcut check is independent of the roster read: run both
+  // together so the page pays for one round-trip instead of two.
+  const [ctx, showMyPayments] = await Promise.all([
+    loadTeacherRoster(now),
+    callerHasClaimedStudents(),
+  ])
+  if (!ctx) redirect('/auth/login')
 
-  // Join code for the entry card. Minted on first view; the card omits it if
-  // the service client or code table is unavailable (deploy-order safety).
-  let joinCode: string | null = null
-  try {
-    const service = createServiceClient()
-    const teacherId = await getOwnTeacherId(service, user.id)
-    if (teacherId) joinCode = await ensureJoinCode(service, teacherId)
-  } catch {
-    joinCode = null
-  }
-
-  // ?overdue=1 (the "still hasn't paid" email CTA) overlays the list with just
-  // the overdue students — the same set the email named (grace 0, full history,
-  // pending receipts excluded).
-  const overdueIds = overdue ? overdueStudentIds : []
-
-  const monthDate = new Date(currentMonth)
-  const monthLabel = monthDate.toLocaleDateString('ar-SA-u-ca-gregory', { month: 'long', year: 'numeric' })
-
-  const prevMonth = prevMonthKey(currentMonth)
-  const nextMonth = nextMonthKey(currentMonth)
-  const isCurrentMonth = currentMonth === getCurrentMonthKey()
+  const month = resolveMonthParam(monthParam, now)
+  const overview = buildMonthOverview(ctx.roster, ctx.defaultPrice, month, now)
+  const live = buildLiveOverview(ctx.roster, ctx.defaultPrice, now)
+  const todayLabel = new Intl.DateTimeFormat('ar-EG', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Cairo',
+  }).format(now)
 
   return (
-    <div className="space-y-6 pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="hidden md:block">
-          <h1 className="text-3xl font-bold">الطلاب</h1>
-          <p className="text-muted-foreground">{monthLabel}</p>
-        </div>
-
-        <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-xl border w-full md:w-auto justify-center md:justify-start self-center md:self-auto">
-          <Link href={`/dashboard?month=${prevMonth}`}>
-            <Button variant="ghost" size="icon" className="h-9 w-9">
-              <ChevronRight className="w-5 h-5" />
-            </Button>
-          </Link>
-          <div className="px-4 py-1 text-sm font-bold min-w-[120px] text-center flex-1 md:flex-none">
-            {monthLabel}
-          </div>
-          <Link href={`/dashboard?month=${nextMonth}`}>
-            <Button variant="ghost" size="icon" className="h-9 w-9 min-h-[44px] min-w-[44px]" disabled={isCurrentMonth}>
-              <ChevronLeft className="w-5 h-5" />
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {claimed === '1' ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">
-          تم نقل حلقتك التجريبية — طلابك وإعداداتك بقوا هنا في حسابك.
-        </div>
-      ) : null}
-
-      <TeacherNotifyPrompt />
-
-      <MyPaymentsLink visible={showMyPayments} />
-
-      <StudentList
-        students={students}
-        payments={payments}
-        month={currentMonth}
-        overdueIds={overdueIds}
-        showOverdue={!!overdue}
-        joinCode={joinCode}
-        shareEntryDefaultOpen={!shareEntrySeen}
-      />
-    </div>
+    <DashboardHomeView
+      overview={overview}
+      live={live}
+      todayLabel={todayLabel}
+      claimed={claimed === '1'}
+      showMyPayments={showMyPayments}
+      hasStudents={ctx.roster.entries.length > 0}
+    />
   )
 }

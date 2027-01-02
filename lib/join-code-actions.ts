@@ -55,5 +55,6 @@ export async function regenerateMyJoinCode() {
   )
 
   revalidatePath('/dashboard')
+  revalidatePath('/dashboard/students')
   return { code }
 }

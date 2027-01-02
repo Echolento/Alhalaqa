@@ -11,6 +11,16 @@ export function getResend(): Resend | null {
   return resendClient
 }
 
+/** Escape user-controlled text before interpolating it into HTML email markup. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 const primary = '#10b981'
 const primaryLight = '#d1fae5'
 const destructive = '#ef4444'
@@ -35,10 +45,12 @@ export async function sendOverdueEmail(params: {
     <tr>
       <td style="padding: 10px 14px; border-bottom: 1px solid #f0f0f0; color: #334155; font-size: 15px;">
         <span style="font-weight: 700; color: ${destructive}; margin-left: 8px;">${i + 1}.</span>
-        ${n}
+        ${escapeHtml(n)}
       </td>
     </tr>
   `).join('')
+  const safeTeacherName = escapeHtml(teacherName)
+  const safeSummary = escapeHtml(summary)
 
   const { error } = await resend.emails.send({
     from: 'الحلقة <noreply@alhalaqa.com>',
@@ -58,7 +70,7 @@ export async function sendOverdueEmail(params: {
             </div>
             <div>
               <h2 style="color: ${destructive}; font-size: 18px; font-weight: 700; margin: 0;">دفعات متأخرة</h2>
-              <p style="color: #64748b; font-size: 14px; margin: 4px 0 0;">السلام عليكم ${teacherName}</p>
+              <p style="color: #64748b; font-size: 14px; margin: 4px 0 0;">السلام عليكم ${safeTeacherName}</p>
             </div>
           </div>
 
@@ -73,7 +85,7 @@ export async function sendOverdueEmail(params: {
           </table>
 
           <div style="background: ${primaryLight}; border-radius: 10px; padding: 14px 18px; margin-top: 16px; text-align: center;">
-            <p style="margin: 0; font-size: 16px; font-weight: 700; color: ${primary};">${summary}</p>
+            <p style="margin: 0; font-size: 16px; font-weight: 700; color: ${primary};">${safeSummary}</p>
           </div>
 
           <div style="margin-top: 24px; text-align: center;">

@@ -119,6 +119,7 @@ export async function updateTeacherSchedule(formData: FormData) {
   }, user.id)
 
   revalidatePath('/dashboard')
+  revalidatePath('/dashboard/students')
   revalidatePath('/dashboard/settings')
   revalidatePath('/dashboard/payments')
   revalidatePath('/dashboard/unpaid')

@@ -30,7 +30,7 @@ import { getPaymentStatus } from '@/lib/payment-status'
 import { CURRENCY_SYMBOL } from '@/lib/currency'
 import { toggleStudentPayment, updateStudentMonthlyPrice } from '@/lib/payment-actions'
 import { formatDueDateAr } from '@/lib/billing-next'
-import { updateStudent, deleteStudent } from '@/lib/student-actions'
+import { updateStudent, deleteStudent, updateStudentDueDate } from '@/lib/student-actions'
 import { PhoneInput } from '@/components/auth/phone-input'
 import { toNationalDigits } from '@/lib/phone-utils'
 import { FormattedDate } from '@/components/ui/formatted-date'
@@ -91,10 +91,11 @@ export function StudentProfile({ student, payments, month }: StudentProfileProps
   const status = getPaymentStatus(state)
 
   const [loading, setLoading] = useState(false)
-  const [editField, setEditField] = useState<'name' | 'phone' | 'price' | null>(null)
+  const [editField, setEditField] = useState<'name' | 'phone' | 'price' | 'due' | null>(null)
   const [nameVal, setNameVal] = useState(student.full_name || student.name || '')
   const [phoneVal, setPhoneVal] = useState(() => toNationalDigits(student.phone))
   const [priceVal, setPriceVal] = useState(String(student.monthly_price || 0))
+  const [dueVal, setDueVal] = useState(student.next_due_date ?? '')
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   const refresh = () => router.refresh()
@@ -145,6 +146,23 @@ export function StudentProfile({ student, payments, month }: StudentProfileProps
     }
   }
 
+  const saveDueDate = async () => {
+    if (!dueVal) {
+      toast({ variant: 'destructive', title: 'خطأ', description: 'اختر تاريخ الاستحقاق' })
+      return
+    }
+    setLoading(true)
+    const result = await updateStudentDueDate(student.id, dueVal)
+    setLoading(false)
+    if ('success' in result) {
+      toast({ title: '✓ تم الحفظ' })
+      setEditField(null)
+      refresh()
+    } else {
+      toast({ variant: 'destructive', title: 'خطأ', description: result.error })
+    }
+  }
+
   const handleToggle = async () => {
     setLoading(true)
     const result = await toggleStudentPayment(student.id, targetMonth)
@@ -163,7 +181,7 @@ export function StudentProfile({ student, payments, month }: StudentProfileProps
     setLoading(false)
     if ('success' in result) {
       toast({ title: 'تم الحذف' })
-      router.push('/dashboard')
+      router.push('/dashboard/students')
     } else {
       toast({ variant: 'destructive', title: 'خطأ', description: result.error })
     }
@@ -171,7 +189,7 @@ export function StudentProfile({ student, payments, month }: StudentProfileProps
 
   return (
     <div className="space-y-4 pb-20">
-      <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground min-h-[44px]">
+      <Link href="/dashboard/students" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground min-h-[44px]">
         <ChevronRight className="w-4 h-4 rotate-180" />
         رجوع للقائمة
       </Link>
@@ -270,6 +288,7 @@ export function StudentProfile({ student, payments, month }: StudentProfileProps
         <Row
           icon={CalendarDays}
           label="تاريخ الاستحقاق"
+          edit={<Button variant="outline" size="sm" aria-label="تعديل تاريخ الاستحقاق" className="min-h-[44px] min-w-[44px] gap-1" onClick={() => { setDueVal(student.next_due_date ?? ''); setEditField('due') }}><Pencil className="w-4 h-4" />تعديل</Button>}
         >
           الاستحقاق {formatDueDateAr(student.next_due_date)}
         </Row>
@@ -428,6 +447,23 @@ export function StudentProfile({ student, payments, month }: StudentProfileProps
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditField(null)}>إلغاء</Button>
             <Button onClick={savePrice} disabled={loading} className="min-h-[44px]">حفظ</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editField === 'due'} onOpenChange={(o) => { if (!o) setEditField(null) }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>تعديل تاريخ الاستحقاق</DialogTitle></DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="profile-due-date">تاريخ الاستحقاق</Label>
+            <Input id="profile-due-date" type="date" dir="ltr" className="text-start" value={dueVal} onChange={(e) => setDueVal(e.target.value)} />
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              ده تاريخ الدورة الجاية المستحقة. تاريخ فات يظهر الطالب متأخر، وتاريخ جاي يظهر لسه مش مستحق.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditField(null)}>إلغاء</Button>
+            <Button onClick={saveDueDate} disabled={loading || !dueVal} className="min-h-[44px]">حفظ</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

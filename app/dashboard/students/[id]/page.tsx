@@ -10,7 +10,7 @@ export default async function StudentProfilePage({
 }) {
   const { id } = await params
   const data = await getStudentProfile(id)
-  if (!data) redirect('/dashboard')
+  if (!data) redirect('/dashboard/students')
   // The profile shows the SAME cycle the payments list and the payer pay screen
   // show: the student's outstanding next-due cycle, never the wall-clock month.
   const cycleKey = outstandingCycleKey(data.student)

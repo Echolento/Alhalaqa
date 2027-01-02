@@ -6,5 +6,5 @@ export default async function PaymentsLegacyPage({
   searchParams: Promise<{ month?: string }>
 }) {
   const { month } = await searchParams
-  redirect(month ? `/dashboard?month=${month}` : '/dashboard')
+  redirect(month ? `/dashboard/students?month=${month}` : '/dashboard/students')
 }

@@ -12,6 +12,7 @@ import { normalizeFrequency, normalizeWeekday, type BillingFrequency } from './b
 import { isValidDueDate } from './billing-next'
 import { nextDueAfterSettle } from './billing-cycle'
 import { newDemoId, normalizeName, type DemoState } from '@/lib/try/demo-state'
+import { splitNameAndPhone } from '@/lib/try/importing'
 
 const MAX_STUDENTS = 200
 const MAX_PAYMENTS = 400
@@ -58,7 +59,16 @@ function sanitizePayload(raw: DemoState): CleanPayload | { error: string } {
     if (!localId || localId.length > 100 || byLocalId.has(localId)) return INVALID
     byLocalId.add(localId)
 
-    const name = typeof row.name === 'string' ? row.name.trim().replace(/\s+/g, ' ') : ''
+    let name = typeof row.name === 'string' ? row.name.trim().replace(/\s+/g, ' ') : ''
+    // Demo rows saved before the paste-parser fix can still carry a valid
+    // phone glued to the name. Strip it here so it never reaches the roster
+    // (and the reminder emails) even from an older browser's localStorage.
+    let gluedPhone: string | null = null
+    const separated = splitNameAndPhone(name)
+    if (separated?.valid) {
+      name = separated.name
+      gluedPhone = separated.phone
+    }
     if (!name || name.length > MAX_NAME_LENGTH) return INVALID
 
     let phone: string | null = null
@@ -66,6 +76,8 @@ function sanitizePayload(raw: DemoState): CleanPayload | { error: string } {
       const formatted = formatPhoneNumber(row.phone)
       if (!isValidPhoneNumber(formatted)) return INVALID
       phone = formatted
+    } else if (gluedPhone) {
+      phone = gluedPhone
     }
 
     const studentPrice = Number(row.monthly_price)

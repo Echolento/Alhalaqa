@@ -15,16 +15,43 @@ export function getMonthKey(date: Date): string {
   return formatMonthKey(date.getFullYear(), date.getMonth() + 1)
 }
 
+/**
+ * Shift a YYYY-MM-01 month key by whole months using pure UTC math.
+ * Never parses the key as an instant and mutates it in local time: that made
+ * the result depend on the server's timezone (UTC-5 turned "next month" into
+ * the same month and "previous" into two months back).
+ */
+export function addMonthsToMonthKey(monthKey: string, delta: number): string {
+  const [y, m] = monthKey.split('-').map(Number)
+  if (!Number.isFinite(y) || !Number.isFinite(m)) return monthKey
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1))
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-01`
+}
+
 export function prevMonthKey(monthKey: string): string {
-  const d = new Date(monthKey)
-  d.setMonth(d.getMonth() - 1)
-  return getMonthKey(d)
+  return addMonthsToMonthKey(monthKey, -1)
 }
 
 export function nextMonthKey(monthKey: string): string {
-  const d = new Date(monthKey)
-  d.setMonth(d.getMonth() + 1)
-  return getMonthKey(d)
+  return addMonthsToMonthKey(monthKey, 1)
+}
+
+/** True for a canonical YYYY-MM-01 key. */
+export function isValidMonthKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-01$/.test(value)) return false
+  const [y, m] = value.split('-').map(Number)
+  return m >= 1 && m <= 12 && Number.isFinite(y)
+}
+
+/** Arabic month + year label for a month key (UTC-safe, Cairo-independent). */
+export function formatMonthLabelAr(monthKey: string): string {
+  const [y, m] = monthKey.split('-').map(Number)
+  if (!Number.isFinite(y) || !Number.isFinite(m)) return monthKey
+  return new Intl.DateTimeFormat('ar-EG', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, 1)))
 }
 
 export function getBillingMonthKey(date: Date, paymentDay?: number): string {

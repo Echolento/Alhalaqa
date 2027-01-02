@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { getRequestUser } from '@/lib/supabase/request-user'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
 type Service = ReturnType<typeof createServiceClient>
@@ -9,8 +10,7 @@ export type ActionContext =
   | { error: 'Unauthorized' }
 
 export async function requireUser(): Promise<ActionContext> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const [user, supabase] = await Promise.all([getRequestUser(), createClient()])
   if (!user) return { error: 'Unauthorized' }
   return { user, supabase, service: createServiceClient() }
 }

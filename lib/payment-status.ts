@@ -1,5 +1,7 @@
 import type { PaymentState } from '@/lib/billing-state'
 
+export type PaymentDisplayState = PaymentState | 'partial' | 'upcoming'
+
 export type PaymentStatusIcon = 'check' | 'clock'
 
 export interface PaymentStatus {
@@ -18,8 +20,26 @@ export interface PaymentStatus {
  * Actions live outside this helper: solid green primary for mark-paid,
  * low-emphasis ghost for undo. Both list + profile consume this — no drift.
  */
-export function getPaymentStatus(state: PaymentState): PaymentStatus {
+export function getPaymentStatus(state: PaymentDisplayState): PaymentStatus {
   switch (state) {
+    case 'partial':
+      return {
+        label: 'مدفوع جزئياً',
+        icon: 'check',
+        cardClass: 'bg-emerald-50/25 border-r-4 border-r-emerald-300',
+        iconClass: 'text-emerald-600',
+        badgeVariant: 'secondary',
+        badgeClass: 'text-[10px] px-2 py-0.5 bg-emerald-100 text-emerald-700 border-transparent',
+      }
+    case 'upcoming':
+      return {
+        label: 'لم يستحق بعد',
+        icon: 'clock',
+        cardClass: 'bg-sky-50/30 border-r-4 border-r-sky-300',
+        iconClass: 'text-sky-600',
+        badgeVariant: 'secondary',
+        badgeClass: 'text-[10px] px-2 py-0.5 bg-sky-100 text-sky-700 border-transparent',
+      }
     case 'paid':
       return {
         label: 'مدفوع',

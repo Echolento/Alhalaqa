@@ -5,6 +5,8 @@ import {
   getMonthKey,
   prevMonthKey,
   nextMonthKey,
+  addMonthsToMonthKey,
+  isValidMonthKey,
   getBillingMonthKey,
   getCurrentBillingMonthKey,
   cycleStartsInMonth,
@@ -181,5 +183,21 @@ describe('getPeriodKey (tracer: monthly compat)', () => {
     expect(getPeriodKey(new Date('2024-06-15'), 'biweekly', 15)).toBe(
       getPeriodKey(new Date('2024-06-15'), 'biweekly', 1),
     )
+  })
+})
+
+describe('month key math (timezone-safe)', () => {
+  it('shifts months with UTC arithmetic across year boundaries', () => {
+    expect(addMonthsToMonthKey('2027-01-01', -1)).toBe('2026-12-01')
+    expect(addMonthsToMonthKey('2026-12-01', 1)).toBe('2027-01-01')
+    expect(addMonthsToMonthKey('2027-03-01', -6)).toBe('2026-09-01')
+    expect(addMonthsToMonthKey('2027-01-01', -1)).toBe(prevMonthKey('2027-01-01'))
+  })
+
+  it('validates canonical month keys', () => {
+    expect(isValidMonthKey('2027-01-01')).toBe(true)
+    expect(isValidMonthKey('2027-01-15')).toBe(false)
+    expect(isValidMonthKey('2027-13-01')).toBe(false)
+    expect(isValidMonthKey('')).toBe(false)
   })
 })

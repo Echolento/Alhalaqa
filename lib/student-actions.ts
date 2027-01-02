@@ -5,8 +5,8 @@ import { requireUser } from './action-context'
 import { logActivity } from './log-activity'
 import { assertOwnsStudent, getOwnTeacherId } from './ownership'
 import { normalizeFrequency, normalizeWeekday, type BillingFrequency } from './billing-period'
-import { firstBillDate } from './billing-next'
-import { formatPhoneNumber } from './phone-utils'
+import { firstBillDate, isValidDueDate } from './billing-next'
+import { formatPhoneNumber, isValidPhoneNumber } from './phone-utils'
 
 export async function getTeacherStudents() {
   const ctx = await requireUser()
@@ -189,6 +189,74 @@ export async function updateStudent(studentId: string, name: string, phone?: str
   return { success: true }
 }
 
+/**
+ * Edit a student's outstanding due date (real opening state, payment rhythm
+ * anchor). For a never-paid student starts_on follows the chosen date so a
+ * past date reads overdue and a future one reads not-started; paid students
+ * keep their original starts_on so earlier months are not hidden.
+ */
+export async function updateStudentDueDate(studentId: string, dueDate: string) {
+  const ctx = await requireUser()
+  if ('error' in ctx) return ctx
+  const { user, service } = ctx
+
+  if (!isValidDueDate(dueDate)) {
+    return { error: 'تاريخ الاستحقاق غير صالح' }
+  }
+
+  if (!(await assertOwnsStudent(service, user.id, studentId))) {
+    return { error: 'الطالب غير موجود' }
+  }
+
+  const { data: student, error: studentError } = await service
+    .from('students')
+    .select('id, name, next_due_date, starts_on')
+    .is('deleted_at', null)
+    .eq('id', studentId)
+    .maybeSingle()
+  if (studentError || !student) return { error: 'الطالب غير موجود' }
+
+  const { data: paidRows, error: paidError } = await service
+    .from('student_payments')
+    .select('id')
+    .eq('student_id', studentId)
+    .eq('paid', true)
+    .limit(1)
+  if (paidError) return { error: paidError.message }
+
+  const hasEverPaid = (paidRows?.length ?? 0) > 0
+  const patch: { next_due_date: string; starts_on?: string } = { next_due_date: dueDate }
+  if (!hasEverPaid) patch.starts_on = dueDate
+
+  const { data: updated, error } = await service
+    .from('students')
+    .update(patch)
+    .is('deleted_at', null)
+    .eq('id', studentId)
+    .select('id, next_due_date, starts_on')
+    .maybeSingle()
+
+  if (error) return { error: error.message }
+  if (!updated) return { error: 'الطالب غير موجود' }
+
+  const previous = student as { name?: string | null; next_due_date?: string | null }
+  await logActivity({
+    actionType: 'student_update',
+    entityType: 'student',
+    entityId: studentId,
+    details: {
+      student_name: previous.name ?? null,
+      old_due_date: previous.next_due_date ?? null,
+      new_due_date: dueDate,
+    },
+  }, user.id)
+
+  revalidatePath('/dashboard/students')
+  revalidatePath('/dashboard')
+  revalidatePath(`/dashboard/students/${studentId}`)
+  return { success: true as const }
+}
+
 export async function addMultipleStudents(students: { name: string; phone?: string }[]) {
   const ctx = await requireUser()
   if ('error' in ctx) return ctx
@@ -224,10 +292,64 @@ export async function addMultipleStudents(students: { name: string; phone?: stri
     (teacher as unknown as { default_weekday?: unknown })?.default_weekday,
   )
   const startsOn = firstBillDate(bulkFrequency, new Date(), bulkWeekday)
-  const inserts = students.map((s) => ({
+
+  // Server-side guard: the dialog preview is the first line of defence, but a
+  // stale second tab must not be able to insert invalid or duplicate rows.
+  const MAX_BULK_STUDENTS = 500
+  const MAX_NAME_LENGTH = 120
+  if (!Array.isArray(students) || students.length === 0) {
+    return { error: 'مفيش طلاب للإضافة' }
+  }
+  if (students.length > MAX_BULK_STUDENTS) {
+    return { error: `الحد الأقصى ${MAX_BULK_STUDENTS} طالب في المرة الواحدة` }
+  }
+
+  const { data: existingRows, error: existingError } = await service
+    .from('students')
+    .select('name, phone')
+    .eq('teacher_id', teacher.id)
+    .is('deleted_at', null)
+  if (existingError) return { error: existingError.message }
+
+  const nameKey = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase()
+  const seenPhones = new Set<string>()
+  const seenNameOnly = new Set<string>()
+  for (const row of (existingRows ?? []) as { name?: string | null; phone?: string | null }[]) {
+    if (row.phone) seenPhones.add(formatPhoneNumber(row.phone))
+    else if (row.name) seenNameOnly.add(nameKey(row.name))
+  }
+
+  const clean: { name: string; phone: string | null }[] = []
+  for (const s of students) {
+    const name = String(s?.name ?? '').trim().replace(/\s+/g, ' ')
+    if (!name || name.length > MAX_NAME_LENGTH) {
+      return { error: 'في اسم طالب غير صالح' }
+    }
+    let phone: string | null = null
+    if (s?.phone && String(s.phone).trim()) {
+      const formatted = formatPhoneNumber(String(s.phone).trim())
+      if (!isValidPhoneNumber(formatted)) {
+        return { error: `رقم غير مدعوم: ${name}` }
+      }
+      if (seenPhones.has(formatted)) {
+        return { error: `رقم مكرر: ${formatted}` }
+      }
+      seenPhones.add(formatted)
+      phone = formatted
+    } else {
+      const key = nameKey(name)
+      if (seenNameOnly.has(key)) {
+        return { error: `الاسم مكرر: ${name}` }
+      }
+      seenNameOnly.add(key)
+    }
+    clean.push({ name, phone })
+  }
+
+  const inserts = clean.map((s) => ({
     teacher_id: teacher!.id,
     name: s.name,
-    phone: s.phone ? formatPhoneNumber(s.phone) : null,
+    phone: s.phone,
     monthly_price: Number(teacher!.default_monthly_price) || 0,
     frequency: bulkFrequency,
     next_due_date: startsOn,
@@ -240,7 +362,7 @@ export async function addMultipleStudents(students: { name: string; phone?: stri
   await logActivity({
     actionType: 'student_bulk_add',
     entityType: 'student',
-    details: { count: students.length },
+    details: { count: clean.length },
   }, user.id)
 
   revalidatePath('/dashboard/students')

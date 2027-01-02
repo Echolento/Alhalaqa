@@ -211,6 +211,7 @@ export async function verifyProof(proofId: string, teacherNote?: string) {
 
   revalidatePath('/dashboard/unpaid')
   revalidatePath('/dashboard')
+  revalidatePath('/dashboard/students')
   return {
     success: true as const,
     proofId: proof.id,
@@ -317,6 +318,7 @@ export async function rejectProof(proofId: string, teacherNote: string) {
 
   revalidatePath('/dashboard/unpaid')
   revalidatePath('/dashboard')
+  revalidatePath('/dashboard/students')
   return { success: true as const, proofId: proof.id, periodKey: proof.period_key }
 }
 

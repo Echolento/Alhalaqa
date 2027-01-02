@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -13,8 +13,10 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Plus, Contact } from 'lucide-react'
+import { Textarea } from '@/components/ui/textarea'
+import { Plus, Contact, ClipboardPaste } from 'lucide-react'
 import { addStudent, addMultipleStudents } from '@/lib/student-actions'
+import { parsePaste } from '@/lib/try/importing'
 import { useToast } from '@/hooks/use-toast'
 import { PhoneInput } from '@/components/auth/phone-input'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -29,6 +31,10 @@ import {
 import { useRouter } from 'next/navigation'
 import { REMIND_COPY } from '@/lib/remind-copy'
 import type { StudentView } from '@/lib/types'
+
+// A pasted roster is handled in one batch; beyond this a paste is almost
+// always a spreadsheet export mistake (or a paste that will choke mobile).
+const MAX_PASTE_LINES = 500
 
 const CONTACTS_COPY = {
   // The API exists but the host refuses to open the native picker. That host
@@ -70,6 +76,23 @@ export function AddStudentDialog({ students }: AddStudentDialogProps) {
   const [loading, setLoading] = useState(false)
   const [phoneValue, setPhoneValue] = useState('')
   const [importMode, setImportMode] = useState(false)
+  const [pasteMode, setPasteMode] = useState(false)
+  const [pasteRaw, setPasteRaw] = useState('')
+  const pasteParsed = useMemo(() => {
+    const lines = pasteRaw.split(/\r?\n/)
+    const overCap = Math.max(0, lines.length - MAX_PASTE_LINES)
+    return {
+      preview: parsePaste(
+        overCap > 0 ? lines.slice(0, MAX_PASTE_LINES).join('\n') : pasteRaw,
+        students,
+      ),
+      overCap: pasteRaw.trim() ? overCap : 0,
+    }
+  }, [pasteRaw, students])
+  const pastePreview = pasteParsed.preview
+  const pasteOverCap = pasteParsed.overCap
+  const pasteValidRows = pastePreview.rows.filter((r) => r.ok)
+  const pasteBadRows = pastePreview.rows.filter((r) => !r.ok)
   const [importItems, setImportItems] = useState<{
     id: string
     name: string
@@ -101,6 +124,8 @@ export function AddStudentDialog({ students }: AddStudentDialogProps) {
       setImportMode(false)
       setImportItems([])
       setPickerBlocked(false)
+      setPasteMode(false)
+      setPasteRaw('')
     }
   }
 
@@ -159,6 +184,28 @@ export function AddStudentDialog({ students }: AddStudentDialogProps) {
     }
   }
 
+  const handlePasteSubmit = async () => {
+    const selected = pastePreview.rows.filter((r) => r.ok)
+    if (!selected.length) {
+      toast({ variant: 'destructive', title: 'خطأ', description: 'مفيش طلاب صالحين للإضافة' })
+      return
+    }
+    setImportLoading(true)
+    const result = await addMultipleStudents(
+      selected.map((r) => ({ name: r.name, phone: r.phone ?? undefined })),
+    )
+    if (result.success) {
+      toast({ title: 'تمت الإضافة', description: `تم إضافة ${selected.length} طالب` })
+      setOpen(false)
+      setPasteMode(false)
+      setPasteRaw('')
+      router.refresh()
+    } else {
+      toast({ variant: 'destructive', title: 'خطأ', description: result.error })
+    }
+    setImportLoading(false)
+  }
+
   const handleImportSubmit = async () => {
     const selected = importItems.filter((i) => i.checked && !i.nameMissing)
     if (!selected.length) {
@@ -189,7 +236,7 @@ export function AddStudentDialog({ students }: AddStudentDialogProps) {
           إضافة طالب
         </Button>
       </DialogTrigger>
-      <DialogContent className={importMode ? 'max-w-lg' : ''} onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className={importMode || pasteMode ? 'max-w-lg' : ''} onOpenAutoFocus={(e) => e.preventDefault()}>
         {importMode ? (
           <>
             <DialogHeader>
@@ -236,13 +283,121 @@ export function AddStudentDialog({ students }: AddStudentDialogProps) {
               </div>
             </ScrollArea>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setImportMode(false)}>
+              <Button variant="outline" onClick={() => setImportMode(false)} disabled={importLoading}>
                 رجوع
               </Button>
               <Button onClick={handleImportSubmit} disabled={importLoading}>
                 {importLoading
                   ? 'جاري...'
                   : `إضافة المحدد (${importItems.filter((i) => i.checked && !i.nameMissing).length})`}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : pasteMode ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>لصق قائمة الطلاب</DialogTitle>
+              <DialogDescription>
+                اسم في كل سطر، أو اسم وبعده رقم الموبايل. راجع القائمة قبل الإضافة.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label htmlFor="dashboard-paste" className="font-bold">
+                الصق قائمة الطلاب
+              </Label>
+              <Textarea
+                id="dashboard-paste"
+                data-testid="paste-textarea"
+                value={pasteRaw}
+                onChange={(e) => setPasteRaw(e.target.value)}
+                rows={6}
+                dir="auto"
+                placeholder={'أحمد محمد\nسارة علي، 01012345678\nيوسف حسن\t01198765432'}
+                className="min-h-[140px] text-base leading-8"
+              />
+              <p className="text-xs text-muted-foreground leading-5">
+                الموبايل اختياري. الأرقام المصرية والسعودية بتتحوّل تلقائياً لـ +20 / +966، والسطور الفاضية أو الغلط بتتخطى.
+              </p>
+            </div>
+
+            {pasteRaw.trim() !== '' ? (
+              <div className="space-y-3 rounded-lg bg-muted/40 p-3">
+                {pasteOverCap > 0 ? (
+                  <p data-testid="paste-over-cap" className="text-xs font-medium text-amber-800">
+                    هيتم اعتماد أول {MAX_PASTE_LINES} سطر بس — قسّم القائمة لو أكثر.
+                  </p>
+                ) : null}
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-bold" data-testid="paste-summary">
+                    {pasteValidRows.length > 0
+                      ? `هيضاف ${pasteValidRows.length} طالب`
+                      : 'مفيش طلاب جاهزين للإضافة'}
+                  </p>
+                  {pastePreview.skippedBlank > 0 ? (
+                    <span className="text-xs text-muted-foreground">
+                      {pastePreview.skippedBlank} سطر فاضي
+                    </span>
+                  ) : null}
+                </div>
+
+                {pasteValidRows.length > 0 ? (
+                  <ul className="divide-y divide-border/60 max-h-56 overflow-auto">
+                    {pasteValidRows.map((r) => (
+                      <li
+                        key={`${r.line}-${r.name}`}
+                        className="flex items-center justify-between gap-2 px-1 py-2 text-sm"
+                      >
+                        <span className="font-bold truncate">{r.name}</span>
+                        <span dir="ltr" className="text-xs shrink-0 text-muted-foreground tabular-nums">
+                          {r.phone ?? 'بدون رقم'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                {pasteBadRows.length > 0 ? (
+                  <ul className="space-y-1.5">
+                    {pasteBadRows.map((r) => (
+                      <li
+                        key={`bad-${r.line}`}
+                        data-testid="paste-bad-row"
+                        className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5"
+                      >
+                        <span className="font-bold shrink-0">سطر {r.line}:</span>
+                        <span className="truncate">{r.raw}</span>
+                        <span className="ms-auto shrink-0 font-bold">{r.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={importLoading}
+                onClick={() => {
+                  setPasteMode(false)
+                  setPasteRaw('')
+                }}
+              >
+                رجوع
+              </Button>
+              <Button
+                type="button"
+                data-testid="save-paste"
+                onClick={handlePasteSubmit}
+                disabled={importLoading || pasteValidRows.length === 0}
+                className="min-h-[44px] font-bold"
+              >
+                {importLoading
+                  ? 'جاري...'
+                  : pasteValidRows.length > 0
+                    ? `إضافة ${pasteValidRows.length} طالب`
+                    : 'إضافة الطلاب'}
               </Button>
             </DialogFooter>
           </>
@@ -282,6 +437,24 @@ export function AddStudentDialog({ students }: AddStudentDialogProps) {
               <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-card px-2 text-muted-foreground">أو</span>
               </div>
+            </div>
+            <div className="space-y-2">
+              <Button
+                type="button"
+                variant="secondary"
+                data-testid="paste-open"
+                className="w-full gap-2 min-h-[44px]"
+                onClick={() => {
+                  setPasteRaw('')
+                  setPasteMode(true)
+                }}
+              >
+                <ClipboardPaste className="w-4 h-4" />
+                لصق قائمة طلاب
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                الصق أسماء وموبايلات دفعة واحدة — اسم في كل سطر.
+              </p>
             </div>
             {contactPickerAvailable && (
               <>

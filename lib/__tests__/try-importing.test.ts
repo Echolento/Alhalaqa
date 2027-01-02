@@ -139,6 +139,48 @@ describe('parsePaste', () => {
     expect(validCount).toBe(1)
   })
 
+  it('reads Arabic-Indic digits and stray bidi marks instead of gluing the phone to the name', () => {
+    expect(onlyRow('أحمد محمد ٠١٠١٢٣٤٥٦٧٨')).toMatchObject({
+      name: 'أحمد محمد',
+      phone: '+201012345678',
+      ok: true,
+    })
+    const bidi = onlyRow('\u200Fأحمد محمد\u200F ٠١٠ ١٢٣٤ ٥٦٧٨\u200F')
+    expect(bidi).toMatchObject({
+      name: 'أحمد محمد',
+      phone: '+201012345678',
+      ok: true,
+    })
+  })
+
+  it('splits wrapped / punctuated phone numbers from the name', () => {
+    expect(onlyRow('أحمد محمد (01012345678)')).toMatchObject({
+      name: 'أحمد محمد',
+      phone: '+201012345678',
+      ok: true,
+    })
+    expect(onlyRow('(01012345678) - أحمد محمد')).toMatchObject({
+      name: 'أحمد محمد',
+      phone: '+201012345678',
+      ok: true,
+    })
+    expect(onlyRow('أحمد محمد: 010-1234-5678.')).toMatchObject({
+      name: 'أحمد محمد',
+      phone: '+201012345678',
+      ok: true,
+    })
+  })
+
+  it('flags an invalid wrapped phone tail instead of keeping it in the name', () => {
+    const row = onlyRow('أحمد محمد (12345678)')
+    expect(row).toMatchObject({
+      name: 'أحمد محمد',
+      phone: null,
+      ok: false,
+      reason: PHONE_UNSUPPORTED_REASON,
+    })
+  })
+
   it('counts blank lines and valid rows across a mixed paste', () => {
     const { rows, skippedBlank, validCount } = parsePaste(
       'أحمد محمد 01012345678\n\nخالد علي,01098765432\nسارة 12345678\nمنى\n',

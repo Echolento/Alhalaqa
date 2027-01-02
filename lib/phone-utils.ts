@@ -17,6 +17,21 @@ export const PHONE_NSN_DIGITS: Record<PhoneCountry, number> = {
   SA: 9,
 }
 
+const BIDI_OR_CONTROL = /[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g
+
+/**
+ * Text from WhatsApp/Excel/Arabic keyboards often carries Arabic-Indic digits
+ * (٠١٠…) or invisible bidi marks. Normalize both to plain ASCII digits so
+ * phone detection and formatting see the same number a human sees.
+ */
+export function normalizePhoneText(input: string): string {
+  if (!input) return ''
+  return input
+    .replace(BIDI_OR_CONTROL, '')
+    .replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0))
+}
+
 /**
  * Standardises a phone number to E.164 for Egypt (+20) or Saudi Arabia (+966).
  * Accepts local formats (010…, 051…), national digits without the trunk 0
@@ -27,7 +42,7 @@ export const PHONE_NSN_DIGITS: Record<PhoneCountry, number> = {
 export function formatPhoneNumber(phone: string): string {
   if (!phone) return ''
 
-  let digits = phone.replace(/\D/g, '')
+  let digits = normalizePhoneText(phone).replace(/\D/g, '')
   if (!digits) return phone
 
   // International access prefix (00 instead of +).

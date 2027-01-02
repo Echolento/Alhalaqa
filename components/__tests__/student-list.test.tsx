@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { StudentList } from '@/components/dashboard/student-list'
+import { toggleStudentPayment } from '@/lib/payment-actions'
 import type { DashboardStudent } from '@/lib/types'
 
 vi.mock('@/lib/payment-actions', () => ({
@@ -172,6 +173,196 @@ describe('StudentList (merged home)', () => {
     fireEvent.click(screen.getByText('نعم، تراجع'))
     expect(await screen.findByText('تحديد كمدفوع')).toBeInTheDocument()
     expect(screen.queryByText('تراجع عن الدفع')).not.toBeInTheDocument()
+  })
+
+  it('month view: weekly student shows the per-cycle tally and partial badge', () => {
+    const rows: DashboardStudent[] = [
+      {
+        id: 'w1',
+        full_name: 'محمد حسن',
+        monthly_price: 100,
+        payment_day: 1,
+        frequency: 'weekly',
+        paymentState: 'unpaid',
+        currentMonthKey: '2027-01-16',
+        monthView: {
+          status: 'partial',
+          dueCount: 4,
+          paidCount: 2,
+          pendingCount: 0,
+          canSettle: true,
+          canUndo: false,
+          pendingProofId: null,
+          focusDueISO: '2027-01-16',
+        },
+      },
+    ]
+    render(<StudentList {...props} month="2027-01-01" students={rows} payments={[]} isCurrentMonth />)
+    expect(screen.getAllByText('مدفوع جزئياً').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByTestId('cycle-tally-w1')).toHaveTextContent('مدفوع 2 من 4')
+    expect(screen.getByText('تحديد كمدفوع')).toBeInTheDocument()
+  })
+
+  it('month view: past month is read-only when the outstanding cycle is not in it', () => {
+    const rows: DashboardStudent[] = [
+      {
+        id: 's2',
+        full_name: 'محمد حسن',
+        monthly_price: 200,
+        payment_day: 1,
+        paymentState: 'unpaid',
+        claimed_by: 'payer-9',
+        currentMonthKey: '2026-12-01',
+        monthView: {
+          status: 'unpaid',
+          dueCount: 1,
+          paidCount: 0,
+          pendingCount: 0,
+          canSettle: false,
+          canUndo: false,
+          pendingProofId: null,
+          focusDueISO: '2027-01-01',
+        },
+      },
+    ]
+    render(<StudentList {...props} month="2027-01-01" students={rows} payments={[]} isCurrentMonth={false} />)
+    expect(screen.getByText('لم يدفع')).toBeInTheDocument()
+    expect(screen.queryByText('تحديد كمدفوع')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('undo-s2')).not.toBeInTheDocument()
+    expect(screen.queryByText('تذكير')).not.toBeInTheDocument()
+  })
+
+  it('month view: current-month multi-month debtor keeps the settle button and settles the oldest unpaid cycle', async () => {
+    const rows: DashboardStudent[] = [
+      {
+        id: 's2',
+        full_name: 'محمد حسن',
+        monthly_price: 200,
+        payment_day: 1,
+        paymentState: 'unpaid',
+        claimed_by: 'payer-9',
+        currentMonthKey: '2026-12-01',
+        monthView: {
+          status: 'unpaid',
+          dueCount: 1,
+          paidCount: 0,
+          pendingCount: 0,
+          canSettle: true,
+          canUndo: false,
+          pendingProofId: null,
+          focusDueISO: '2027-01-01',
+        },
+      },
+    ]
+    render(<StudentList {...props} month="2027-01-01" students={rows} payments={[]} isCurrentMonth />)
+    const settle = screen.getByText('تحديد كمدفوع')
+    fireEvent.click(settle)
+    await waitFor(() => {
+      expect(toggleStudentPayment).toHaveBeenCalledWith('s2', '2026-12-01')
+    })
+  })
+
+  it('month view: outstanding pending receipt routes to the receipt queue', () => {
+    const rows: DashboardStudent[] = [
+      {
+        id: 's1',
+        full_name: 'أحمد علي',
+        monthly_price: 100,
+        payment_day: 1,
+        paymentState: 'pending',
+        pendingProofId: 'p1',
+        currentMonthKey: '2027-01-01',
+        monthView: {
+          status: 'pending',
+          dueCount: 1,
+          paidCount: 0,
+          pendingCount: 1,
+          canSettle: false,
+          canUndo: false,
+          pendingProofId: 'p1',
+          focusDueISO: '2027-01-01',
+        },
+      },
+    ]
+    const { container } = render(
+      <StudentList {...props} month="2027-01-01" students={rows} payments={[]} isCurrentMonth />,
+    )
+    const cta = screen.getByText('مراجعة الإيصال').closest('a')
+    expect(cta).toHaveAttribute('href', '/dashboard/unpaid?student=s1&receipt=p1')
+    expect(container.querySelector('a[href="/dashboard/students/s1"]')).toBeNull()
+    expect(screen.queryByText('تحديد كمدفوع')).not.toBeInTheDocument()
+  })
+
+  it('month view: paid current-month row keeps the undo control', () => {
+    const rows: DashboardStudent[] = [
+      {
+        id: 's1',
+        full_name: 'أحمد علي',
+        monthly_price: 100,
+        payment_day: 1,
+        paymentState: 'paid',
+        currentMonthKey: '2027-02-01',
+        paidCycleKey: '2027-01-01',
+        monthView: {
+          status: 'paid',
+          dueCount: 1,
+          paidCount: 1,
+          pendingCount: 0,
+          canSettle: false,
+          canUndo: true,
+          pendingProofId: null,
+          focusDueISO: '2027-01-01',
+        },
+      },
+    ]
+    render(<StudentList {...props} month="2027-01-01" students={rows} payments={[]} isCurrentMonth />)
+    expect(screen.getByTestId('undo-s1')).toBeInTheDocument()
+    expect(screen.queryByText('تحديد كمدفوع')).not.toBeInTheDocument()
+  })
+
+  it('checks pasted phones against the full roster, not just the filtered rows on screen', () => {
+    const visible: DashboardStudent[] = [
+      {
+        id: 's1',
+        full_name: 'أحمد علي',
+        name: 'أحمد علي',
+        monthly_price: 100,
+        payment_day: 1,
+        paymentState: 'unpaid',
+        currentMonthKey: '2027-01-01',
+        monthView: {
+          status: 'unpaid',
+          dueCount: 1,
+          paidCount: 0,
+          pendingCount: 0,
+          canSettle: true,
+          canUndo: false,
+          pendingProofId: null,
+          focusDueISO: '2027-01-01',
+        },
+      },
+    ]
+    const fullRoster = [
+      { id: 's1', name: 'أحمد علي', phone: '+201000000001' },
+      { id: 'hidden', name: 'محمود', phone: '+201055555555' },
+    ]
+    render(
+      <StudentList
+        {...props}
+        month="2027-01-01"
+        students={visible}
+        existingStudents={fullRoster}
+        payments={[]}
+        isCurrentMonth
+      />,
+    )
+    fireEvent.click(screen.getAllByText('إضافة طالب')[0])
+    fireEvent.click(screen.getByTestId('paste-open'))
+    fireEvent.change(screen.getByTestId('paste-textarea'), {
+      target: { value: 'محمود 01055555555' },
+    })
+    expect(screen.getByTestId('paste-bad-row')).toHaveTextContent('الرقم مكرر')
+    expect(screen.getByTestId('save-paste')).toBeDisabled()
   })
 
   it('undo is a compact inline icon, never full-width red', () => {

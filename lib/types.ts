@@ -1,4 +1,5 @@
 import type { PaymentState } from '@/lib/billing-state'
+import type { StudentMonthView } from '@/lib/month-billing'
 
 export interface Profile {
   id: string;
@@ -60,6 +61,8 @@ export interface StudentView {
   pendingProofId?: string | null
   payer_profile_id?: string | null
   payerProfileId?: string | null
+  /** Month-scoped card data (dashboard filter taps / month switcher). */
+  monthView?: StudentMonthView
 }
 
 export interface PaymentView {

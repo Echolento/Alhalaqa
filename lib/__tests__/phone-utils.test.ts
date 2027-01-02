@@ -55,6 +55,13 @@ describe('formatPhoneNumber', () => {
   it('formats Egyptian 00-prefixed form', () => {
     expect(formatPhoneNumber('00201012345678')).toBe('+201012345678')
   })
+
+  it('formats numbers typed with Arabic-Indic digits or bidi marks', () => {
+    expect(formatPhoneNumber('٠١٠١٢٣٤٥٦٧٨')).toBe('+201012345678')
+    expect(formatPhoneNumber('\u200F٠١٠ ١٢٣٤ ٥٦٧٨\u200F')).toBe('+201012345678')
+    expect(formatPhoneNumber('٠٥١٢٣٤٥٦٧٨')).toBe('+966512345678')
+    expect(toNationalDigits('٠١٠١٢٣٤٥٦٧٨')).toBe('1012345678')
+  })
 })
 
 describe('isValidPhoneNumber', () => {

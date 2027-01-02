@@ -2,7 +2,7 @@
 // inline renaming, paste parsing, and single-student validation.
 
 import type { PickedContact } from '@/lib/contacts'
-import { formatPhoneNumber, isValidPhoneNumber } from '@/lib/phone-utils'
+import { formatPhoneNumber, isValidPhoneNumber, normalizePhoneText } from '@/lib/phone-utils'
 import {
   makeDemoStudent,
   newDemoId,
@@ -14,19 +14,28 @@ export const PHONE_UNSUPPORTED_REASON = 'رقم مش مدعوم (مصر/السع
 
 // Phone-looking text: starts with a digit/+ and is made only of phone
 // characters. Used to separate a phone from a name when there is no comma/tab.
-const PHONE_SHAPE = /^[+\d][\d\s\-()]{7,}$/
+const PHONE_SHAPE = /^[+\d][\d\s\-().]{6,}$/
+// Wrapping punctuation a phone picks up in pasted lists: (010…), "010…",
+// - 010…, 010…, etc. Only edges are stripped so a name's inner words stay put.
+const EDGE_DECOR = /^[\s"'([{<«\-–—:|•·.,،;]+|[\s"')\]}>»\-–—:|•·.,،;]+$/g
+
+function stripEdgeDecor(value: string): string {
+  return value.replace(EDGE_DECOR, '').trim()
+}
 
 function looksLikePhone(value: string): boolean {
-  return PHONE_SHAPE.test(value) && value.replace(/\D/g, '').length >= 8
+  const candidate = stripEdgeDecor(value)
+  return PHONE_SHAPE.test(candidate) && candidate.replace(/\D/g, '').length >= 8
 }
 
 function normalizePhone(value: string): string | null {
-  const formatted = formatPhoneNumber(value.replace(/\s+/g, ''))
+  const cleaned = stripEdgeDecor(value).replace(/\s+/g, '')
+  const formatted = formatPhoneNumber(cleaned)
   return isValidPhoneNumber(formatted) ? formatted : null
 }
 
 function cleanNamePart(value: string): string {
-  return value.trim().replace(/\s+/g, ' ')
+  return stripEdgeDecor(value).replace(/\s+/g, ' ')
 }
 
 type SpacedPhoneSplit =
@@ -39,17 +48,19 @@ type SpacedPhoneSplit =
  * the row can be flagged instead of silently imported with the number glued
  * into the name.
  */
-function splitSpacedPhone(line: string): SpacedPhoneSplit | null {
-  const tokens = Array.from(line.matchAll(/\S+/g))
+export function splitNameAndPhone(line: string): SpacedPhoneSplit | null {
+  const normalized = normalizePhoneText(line)
+  const tokens = Array.from(normalized.matchAll(/\S+/g))
   if (tokens.length < 2) return null
 
-  // Name first, phone at the end (including spaced numbers like 010 1234 5678).
+  // Name first, phone at the end (including spaced numbers like 010 1234 5678
+  // and wrapped forms like (01012345678)).
   let trailingInvalid: SpacedPhoneSplit | null = null
   for (let i = 1; i < tokens.length; i++) {
     const start = tokens[i].index!
-    const suffix = line.slice(start).trim()
+    const suffix = normalized.slice(start).trim()
     if (!looksLikePhone(suffix)) continue
-    const name = cleanNamePart(line.slice(0, start))
+    const name = cleanNamePart(normalized.slice(0, start))
     if (!name) continue
     const phone = normalizePhone(suffix)
     if (phone) return { name, phone, valid: true }
@@ -61,9 +72,9 @@ function splitSpacedPhone(line: string): SpacedPhoneSplit | null {
   for (let j = tokens.length - 2; j >= 0; j--) {
     const token = tokens[j]
     const end = token.index! + token[0].length
-    const prefix = line.slice(0, end).trim()
+    const prefix = normalized.slice(0, end).trim()
     if (!looksLikePhone(prefix)) continue
-    const name = cleanNamePart(line.slice(end))
+    const name = cleanNamePart(normalized.slice(end))
     if (!name) continue
     const phone = normalizePhone(prefix)
     if (phone) return { name, phone, valid: true }
@@ -96,22 +107,28 @@ export type ParsedRow = {
   reason?: string
 }
 
-function seedSeen(existing: DemoStudent[]): {
+/** Minimal shape needed to spot duplicates — works for demo and real roster rows. */
+export type ExistingStudent = {
+  name?: string | null
+  phone?: string | null
+}
+
+function seedSeen(existing: ExistingStudent[]): {
   seenPhones: Set<string>
   seenNameOnly: Set<string>
 } {
   const seenPhones = new Set<string>()
   const seenNameOnly = new Set<string>()
   for (const s of existing) {
-    if (s.phone) seenPhones.add(s.phone)
-    else seenNameOnly.add(normalizeName(s.name))
+    if (s.phone) seenPhones.add(formatPhoneNumber(s.phone))
+    else if (s.name) seenNameOnly.add(normalizeName(s.name))
   }
   return { seenPhones, seenNameOnly }
 }
 
 export function buildContactReview(
   items: PickedContact[],
-  existing: DemoStudent[],
+  existing: ExistingStudent[],
 ): ReviewItem[] {
   const { seenPhones, seenNameOnly } = seedSeen(existing)
 
@@ -211,7 +228,7 @@ export function renameReviewItem(
   review: ReviewItem[],
   id: string,
   value: string,
-  existing: DemoStudent[],
+  existing: ExistingStudent[],
 ): ReviewItem[] {
   const trimmed = value.trim().replace(/\s+/g, ' ')
   return review.map((r) => {
@@ -222,7 +239,7 @@ export function renameReviewItem(
     if (!r.phone) {
       const key = normalizeName(trimmed)
       const dupExisting = existing.some(
-        (s) => !s.phone && normalizeName(s.name) === key,
+        (s) => !s.phone && normalizeName(s.name ?? '') === key,
       )
       const dupInReview = review.some(
         (o) =>
@@ -253,7 +270,7 @@ export function reviewSummary(review: ReviewItem[]) {
 
 export function parsePaste(
   raw: string,
-  existing: DemoStudent[],
+  existing: ExistingStudent[],
 ): { rows: ParsedRow[]; skippedBlank: number; validCount: number } {
   const rows: ParsedRow[] = []
   let skippedBlank = 0
@@ -267,8 +284,12 @@ export function parsePaste(
       return
     }
 
-    const m = trimmed.match(/^([^,\t،]+)(?:[,\t،](.*))?$/)
-    const name = (m?.[1] ?? '').trim().replace(/\s+/g, ' ')
+    // Normalize Arabic-Indic digits and invisible bidi marks before looking
+    // for a phone; raw stays untouched for error messages.
+    const normalizedLine = normalizePhoneText(trimmed).trim()
+
+    const m = normalizedLine.match(/^([^,\t،]+)(?:[,\t،](.*))?$/)
+    const name = cleanNamePart(m?.[1] ?? '')
     const rest = (m?.[2] ?? '').trim()
 
     if (!name) {
@@ -278,14 +299,14 @@ export function parsePaste(
 
     // A bare phone number on its own line is a contact without a name, not a
     // student called "01012345678".
-    if (!rest && PHONE_SHAPE.test(trimmed)) {
+    if (!rest && looksLikePhone(normalizedLine)) {
       rows.push({ line: lineNo, raw: trimmed, name, phone: null, ok: false, reason: 'من غير اسم' })
       return
     }
 
     // No comma/tab: accept "name phone" and "phone name" pasted with spaces.
     if (!rest) {
-      const split = splitSpacedPhone(trimmed)
+      const split = splitNameAndPhone(normalizedLine)
       if (split && !split.valid) {
         rows.push({
           line: lineNo,

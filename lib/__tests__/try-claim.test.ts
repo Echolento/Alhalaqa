@@ -180,6 +180,30 @@ describe('claimTryDemo', () => {
     })
   })
 
+  it('strips a glued phone out of an older saved demo name and keeps it as the phone', async () => {
+    const res = await claimTryDemo(
+      payload({
+        students: [
+          {
+            id: 's1',
+            name: 'أحمد محمد ٠١٠١٢٣٤٥٦٧٨',
+            phone: null,
+            monthly_price: 250,
+            frequency: 'monthly',
+            starts_on: '2027-01-01',
+            next_due_date: '2027-01-01',
+          },
+        ],
+        payments: [],
+      }),
+    )
+    expect(res).toMatchObject({ success: true, imported: 1 })
+    expect(ctx.insertedStudents[0]).toMatchObject({
+      name: 'أحمد محمد',
+      phone: '+201012345678',
+    })
+  })
+
   it('existing account: append-only, skips duplicates, keeps existing settings', async () => {
     ctx.teacher = { id: 'teacher-1', default_monthly_price: 150 }
     ctx.existingStudents = [{ name: 'أحمد', phone: '+201012345678' }]

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { StudentProfile } from '@/components/dashboard/student-profile'
+import { updateStudentDueDate } from '@/lib/student-actions'
 import { REMIND_COPY } from '@/lib/remind-copy'
 import type { DashboardStudent } from '@/lib/types'
 
@@ -11,6 +12,7 @@ vi.mock('@/lib/payment-actions', () => ({
 vi.mock('@/lib/student-actions', () => ({
   updateStudent: vi.fn(() => ({ success: true })),
   deleteStudent: vi.fn(() => ({ success: true })),
+  updateStudentDueDate: vi.fn(() => ({ success: true })),
 }))
 
 const student: DashboardStudent = { id: 's1', full_name: 'أحمد علي', name: 'أحمد علي', phone: '+201234567890', monthly_price: 100, next_due_date: '2026-10-01', paymentState: 'paid' }
@@ -32,14 +34,20 @@ describe('StudentProfile', () => {
     for (const label of ['الاسم', REMIND_COPY.payerPhoneRowLabel, 'الاشتراك الشهري', 'تاريخ الاستحقاق', 'سجل المدفوعات']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
-    // one تعديل per editable row (name, phone, price) — due date follows the class schedule
-    expect(screen.getAllByText('تعديل').length).toBeGreaterThanOrEqual(3)
+    // one تعديل per editable row (name, phone, price, due date)
+    expect(screen.getAllByText('تعديل').length).toBeGreaterThanOrEqual(4)
   })
 
-  it('shows the outstanding due date without a per-student date editor', () => {
+  it('opens the due date edit dialog from the due date row and saves the picked date', async () => {
     render(<StudentProfile student={student} payments={payments} month="2025-06-01" />)
-    expect(screen.getAllByText(/الاستحقاق/).length).toBeGreaterThanOrEqual(1)
-    expect(screen.queryByTestId('profile-next-due')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('تعديل تاريخ الاستحقاق'))
+    expect(screen.getByText('تعديل تاريخ الاستحقاق')).toBeInTheDocument()
+    const input = screen.getByLabelText('تاريخ الاستحقاق')
+    fireEvent.change(input, { target: { value: '2027-02-15' } })
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => {
+      expect(updateStudentDueDate).toHaveBeenCalledWith('s1', '2027-02-15')
+    })
   })
 
   it('history lists past months + delete confirm exists', () => {
